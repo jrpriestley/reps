@@ -1,3 +1,3 @@
 """A home workout coach for two."""
 
-__version__ = "0.23.0"
+__version__ = "1.4.1"

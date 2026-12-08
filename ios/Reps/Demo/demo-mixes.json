@@ -1,0 +1,76 @@
+{
+ "mixes": [
+  {
+   "id": 1,
+   "name": "Gym",
+   "stages": {
+    "all": [
+     {
+      "name": "Gym hits",
+      "uri": "spotify:playlist:a"
+     }
+    ],
+    "warmup": [],
+    "lifting": [
+     {
+      "name": "Heavy",
+      "uri": "spotify:playlist:b"
+     },
+     {
+      "name": "Loud and proud",
+      "uri": "spotify:playlist:c"
+     }
+    ],
+    "flatout": [
+     {
+      "name": "Sprint",
+      "uri": "spotify:playlist:d"
+     }
+    ],
+    "steady": [],
+    "cooldown": []
+   }
+  },
+  {
+   "id": 2,
+   "name": "Easy",
+   "stages": {
+    "all": [],
+    "warmup": [],
+    "lifting": [],
+    "flatout": [],
+    "steady": [],
+    "cooldown": []
+   }
+  }
+ ],
+ "usual": 1,
+ "linked": true,
+ "stages": [
+  [
+   "all",
+   "Whole session"
+  ],
+  [
+   "warmup",
+   "Warm-up"
+  ],
+  [
+   "lifting",
+   "Lifting"
+  ],
+  [
+   "flatout",
+   "Flat out"
+  ],
+  [
+   "steady",
+   "Steady cardio"
+  ],
+  [
+   "cooldown",
+   "Cool-down"
+  ]
+ ],
+ "most": 3
+}

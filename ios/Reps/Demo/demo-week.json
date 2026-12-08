@@ -1,0 +1,88 @@
+{
+ "title": "This week",
+ "sub": "30 Nov to 6 Dec",
+ "tiles": [
+  [
+   "1/3",
+   "core"
+  ],
+  [
+   "1",
+   "sessions"
+  ],
+  [
+   "41",
+   "minutes"
+  ],
+  [
+   "\u2248 350",
+   "kcal"
+  ]
+ ],
+ "days": [
+  {
+   "name": "Mon",
+   "day": 30,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": false
+  },
+  {
+   "name": "Tue",
+   "day": 1,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": false
+  },
+  {
+   "name": "Wed",
+   "day": 2,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": false
+  },
+  {
+   "name": "Thu",
+   "day": 3,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": false
+  },
+  {
+   "name": "Fri",
+   "day": 4,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": false
+  },
+  {
+   "name": "Sat",
+   "day": 5,
+   "words": "Core 3 of 3",
+   "kcal": 350,
+   "state": "done",
+   "session": 3,
+   "now": false
+  },
+  {
+   "name": "Sun",
+   "day": 6,
+   "words": "Rest",
+   "kcal": null,
+   "state": "rest",
+   "session": null,
+   "now": true
+  }
+ ],
+ "note": "2 core sessions to go. A missed day slides along."
+}

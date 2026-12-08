@@ -1,0 +1,20 @@
+{
+ "playlists": [
+  {
+   "name": "Morning run",
+   "uri": "spotify:playlist:0"
+  },
+  {
+   "name": "Focus",
+   "uri": "spotify:playlist:1"
+  },
+  {
+   "name": "Cool down",
+   "uri": "spotify:playlist:2"
+  },
+  {
+   "name": "Rock",
+   "uri": "spotify:playlist:3"
+  }
+ ]
+}

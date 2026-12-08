@@ -1,0 +1,31 @@
+{
+ "sessions": [
+  {
+   "id": 3,
+   "title": "Core 3 of 3",
+   "date": "2026-12-05",
+   "day": "Sat 5 Dec",
+   "minutes": 41,
+   "extra": false,
+   "kcal": 350
+  },
+  {
+   "id": 2,
+   "title": "Core 2 of 3",
+   "date": "2026-11-29",
+   "day": "Sun 29 Nov",
+   "minutes": 41,
+   "extra": false,
+   "kcal": 310
+  },
+  {
+   "id": 1,
+   "title": "Core 1 of 3",
+   "date": "2026-11-27",
+   "day": "Fri 27 Nov",
+   "minutes": 41,
+   "extra": false,
+   "kcal": 270
+  }
+ ]
+}

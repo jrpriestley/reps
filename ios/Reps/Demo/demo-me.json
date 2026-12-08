@@ -1,0 +1,11 @@
+{
+ "person": "al",
+ "version": "1.2.1",
+ "api": 1,
+ "style": "guided",
+ "sounds": "loud",
+ "rest": 0,
+ "awake": true,
+ "max_hr": 0,
+ "heart_source": ""
+}

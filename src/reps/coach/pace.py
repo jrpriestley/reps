@@ -1,4 +1,5 @@
-"""How hard a machine is set: the rower's watts, the treadmill's speed and incline.
+"""How hard a machine is set: the rower's watts, the treadmill's speed (mph, as it shows) and
+incline.
 
 A person asks for these; 0 is their own pace. Whatever is asked is kept to what is reasonable.
 """
@@ -9,12 +10,12 @@ from typing import NamedTuple
 from reps.coach.intervals import STYLES, level_name
 
 WATTS_STEP, MOST_WATTS = 10, 400
-SPEED_STEP, MOST_SPEED = 0.5, 16.0  # km/h
+SPEED_STEP, LEAST_SPEED, MOST_SPEED = 0.1, 0.5, 10.0  # mph, the treadmill's own steps
 MOST_INCLINE = 12  # the treadmill's levels, each about a percent (some models a little less)
-KM_PER_MILE = 1.609344  # for a speed typed in miles
+KM_PER_MILE = 1.609344  # for a speed typed in km/h
 
 WATTS = tuple(range(20, MOST_WATTS + 1, WATTS_STEP))
-SPEEDS = tuple(half / 2 for half in range(4, int(MOST_SPEED * 2) + 1))
+SPEEDS = tuple(tenth / 10 for tenth in range(int(LEAST_SPEED * 10), int(MOST_SPEED * 10) + 1))
 INCLINES = tuple(range(MOST_INCLINE + 1))
 
 # The most that is reasonable, by experience: watts, and METs (the energy of a pace, where sitting
@@ -23,8 +24,13 @@ TOP_WATTS = {"new": 150, "returning": 200, "regular": 250}
 TOP_METS = {"new": 10, "returning": 12, "regular": 14}
 HARD_PARTS_WATTS, HARD_PARTS_METS = 100, 1
 LONG_MINUTES, LONG_METS = 20, 1
-STROLL = 5.0  # km/h: what an incline with no speed is judged at
-WALK_UP_TO, RUN_FROM = 6.0, 8.0  # km/h
+# The rower shows watts, so there is always a target: 100 is one most can hold, steady.
+ROWER_WATTS = {"easy": 80, "normal": 100, "hard": 120}
+HARD_PARTS_EXTRA_WATTS = 30
+EASY_SHARE = 0.6  # an interval's easy parts on the rower, of its hard parts' watts
+EASY_SPEED = 3.0  # mph: an interval's easy parts on the treadmill, walked flat
+STROLL = 3.1  # mph: what an incline with no speed is judged at
+WALK_UP_TO, RUN_FROM = 3.7, 5.0  # mph
 
 
 class Pace(NamedTuple):
@@ -40,7 +46,7 @@ def machine_of(key: str) -> str:
 
 def mets(speed: float, incline: float) -> float:
     """Return the energy of a treadmill pace (the ACSM equations, blended from walk to run)."""
-    metres = speed * 1000 / 60  # a minute
+    metres = speed * KM_PER_MILE * 1000 / 60  # a minute
     grade = incline / 100
     walking = 0.1 * metres + 1.8 * metres * grade
     running = 0.2 * metres + 0.9 * metres * grade
@@ -56,6 +62,20 @@ def top_mets(experience: str, minutes: float, hard_parts: bool) -> int:
     if hard_parts:
         return TOP_METS[experience] + HARD_PARTS_METS
     return TOP_METS[experience] - (LONG_METS if minutes > LONG_MINUTES else 0)
+
+
+def rower_target(effort: str, hard_parts: bool) -> int:
+    return ROWER_WATTS[effort] + (HARD_PARTS_EXTRA_WATTS if hard_parts else 0)
+
+
+def easy_parts(key: str, load: float, incline: int) -> tuple[float, int]:
+    """Return what an interval's easy parts ask of a machine, from what its hard parts ask."""
+    machine = machine_of(key)
+    if machine == "rower" and load:
+        return max(WATTS[0], round(load * EASY_SHARE / WATTS_STEP) * WATTS_STEP), 0
+    if machine == "treadmill" and (load or incline):
+        return min(load, EASY_SPEED) if load else 0, 0
+    return (1, 0) if machine == "bike" else (0, 0)
 
 
 def steepest(speed: float, top: float) -> int:
@@ -76,7 +96,7 @@ def ease(block: dict, experience: str) -> tuple[dict, str]:
         top = top_mets(experience, block["minutes"], hard_parts)
         speed, incline = block.get("speed", 0), block.get("incline", 0)
         while speed and steepest(speed, top) < 0:
-            speed -= SPEED_STEP
+            speed = round(speed - SPEED_STEP, 1)
         incline = min(incline, steepest(speed, top))
         if (speed, incline) != (block.get("speed", 0), block.get("incline", 0)):
             eased |= {"speed": speed, "incline": incline}
@@ -109,39 +129,50 @@ def as_fields(key: str, load: float, incline: int) -> dict:
     return {"level": int(load)}
 
 
+# The rower's stroke rate for generated cardio, as a band (classes take theirs from their
+# paces, routines.json). Concept2: 18-30 for most rowing; 30 and up for short hard efforts.
+SPM = {"steady": (22, 24), "on": (26, 28), "off": (18, 20), "easy": (20, 22)}
+
+
+def strokes(band: tuple[int, int] | list[int] | None) -> str:
+    """Return a stroke rate band as the rower is told it: "22–24 spm"."""
+    return f"{band[0]}–{band[1]} spm" if band else ""
+
+
 def words(key: str, load: float, incline: float = 0) -> str:
     """Return a machine's setting in the few words a list has room for."""
     if machine_of(key) == "rower":
         return f"{load:g} W" if load else ""
     if machine_of(key) == "treadmill":
-        parts = [f"{load:g} km/h" if load else "", f"incline {incline:g}" if incline else ""]
+        parts = [f"{load:g} mph" if load else "", f"incline {incline:g}" if incline else ""]
         return ", ".join(part for part in parts if part)
-    return level_name(load)
+    # The bike goes by feel: "Easy effort", never a bare "Easy" that reads as the part's name.
+    return f"{level_name(load)} effort" if level_name(load) else ""
 
 
 def treadmill_words(speed: float, incline: float) -> str:
     slope = f"incline {incline:g}" if incline else ""
-    return ", ".join(part for part in (f"{speed:g} km/h" if speed else "", slope) if part)
+    return ", ".join(part for part in (f"{speed:g} mph" if speed else "", slope) if part)
 
 
-def _snap(value: object, step: float, least: float, most: float) -> float:
+def snap(value: object, step: float, least: float, most: float) -> float:
     """Return a number a machine can be set to, or 0 for none or nonsense."""
     if not isinstance(value, int | float) or not 0 < value < math.inf:
         return 0
-    return max(least, min(most, round(value / step) * step))
+    return round(max(least, min(most, round(value / step) * step)), 1)
 
 
 def clean(given: dict) -> dict:
     """Return a block's pace fields, made sense of."""
     return {
-        "watts": int(_snap(given.get("watts"), WATTS_STEP, WATTS[0], MOST_WATTS)),
-        "speed": _snap(given.get("speed"), SPEED_STEP, SPEEDS[0], MOST_SPEED),
-        "incline": int(_snap(given.get("incline"), 1, 1, MOST_INCLINE)),
+        "watts": int(snap(given.get("watts"), WATTS_STEP, WATTS[0], MOST_WATTS)),
+        "speed": snap(given.get("speed"), SPEED_STEP, SPEEDS[0], MOST_SPEED),
+        "incline": int(snap(given.get("incline"), 1, 1, MOST_INCLINE)),
     }
 
 
 def steps(key: str, pace: Pace, experience: str, minutes: float, hard_parts: bool) -> dict | None:
-    """Return what the session screen may step through, or None where no pace was asked for."""
+    """Return what the player may step through, or None where no pace was asked for."""
     if not pace.load and not pace.incline:
         return None
     if machine_of(key) == "rower":

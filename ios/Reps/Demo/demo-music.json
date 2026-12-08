@@ -1,0 +1,24 @@
+{
+ "linked": true,
+ "song": null,
+ "note": "",
+ "next": null,
+ "soon": null,
+ "unseen": false,
+ "mix": {
+  "id": 1,
+  "name": "Gym"
+ },
+ "mixes": [
+  {
+   "id": 1,
+   "name": "Gym"
+  },
+  {
+   "id": 2,
+   "name": "Easy"
+  }
+ ],
+ "client_id": "",
+ "wanted": null
+}

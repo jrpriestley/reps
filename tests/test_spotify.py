@@ -8,6 +8,7 @@ from reps.spotify import DEFAULT_WAIT, FailedError, Spotify, song_from
 
 TRACK = {
     "is_playing": True,
+    "context": {"uri": "spotify:playlist:gym"},
     "item": {
         "type": "track", "name": "Song", "artists": [{"name": "One"}, {"name": "Two"}],
         "external_urls": {"spotify": "https://open.spotify.com/track/1"},
@@ -18,7 +19,8 @@ TRACK = {
     },
 }
 SHOWN = {"title": "Song", "by": "One, Two", "link": "https://open.spotify.com/track/1",
-         "art": "https://i.scdn.co/image/small", "playing": True}
+         "art": "https://i.scdn.co/image/small", "playing": True, "length": 0, "at": 0,
+         "context": "spotify:playlist:gym"}
 
 
 class FakeSpotify:
@@ -63,6 +65,18 @@ def test_a_song_is_shown_with_its_smallest_artwork():
     assert song_from(TRACK) == SHOWN
 
 
+def test_how_far_into_the_song_moves_on_while_it_plays(linked, clock):
+    service, fake, _ = linked
+    long = TRACK | {"progress_ms": 30_000, "item": TRACK["item"] | {"duration_ms": 200_000}}
+    fake.playing = [(200, long, {})]
+    song = service.song("al")
+    assert (song["length"], song["at"]) == (200, 30)
+    clock[0] += 10
+    assert service.played("al", song) == pytest.approx(40)
+    paused = song | {"playing": False}
+    assert service.played("al", paused) == 30
+
+
 @pytest.mark.parametrize(
     "playing",
     [{}, {"is_playing": True, "item": None},
@@ -82,7 +96,8 @@ def test_episodes_and_local_files():
         "images": [{"url": "https://elsewhere.example/x", "width": 64}],
         "external_urls": {"spotify": "javascript:alert(1)"}}}
     assert song_from(episode) == {"title": "Part 1", "by": "A show", "art": "",
-                                  "link": "https://open.spotify.com/", "playing": True}
+                                  "link": "https://open.spotify.com/", "playing": True,
+                                  "length": 0, "at": 0, "context": ""}
 
 
 def test_spotify_is_asked_at_most_every_ten_seconds(linked, clock):
@@ -189,25 +204,7 @@ def app(server):
 def link(client):
     where = client.get("/spotify/link")[0].headers["Location"]
     state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(where).query))["state"]
-    return client.get(f"/spotify/callback?code=abc&state={state}")[0].headers["Location"]
-
-
-def test_link_play_and_disconnect(client, app, store):
-    client.set_up()
-    assert json.loads(client.get("/api/music")[1])["song"] is None
-    assert link(client) == "/spotify"
-    assert "Linked." in client.get("/spotify")[1]
-    assert json.loads(client.get("/api/music")[1])["song"] == SHOWN
-    client.post("/spotify/unlink")
-    assert store.spotify_token("al") == ""
-    assert json.loads(client.get("/api/music")[1])["song"] is None
-
-
-def test_a_refusal_at_spotify_says_so(client, app):
-    client.set_up()
-    where = client.get("/spotify/callback?error=access_denied")[0].headers["Location"]
-    assert where == "/spotify?failed=1" and "didn't link" in client.get(where)[1].replace(
-        "&#x27;", "'")
+    return client.get(f"/spotify/callback?code=abc&state={state}")[0]
 
 
 def test_songs_and_tokens_stay_with_their_person(client, other, app):
@@ -216,12 +213,6 @@ def test_songs_and_tokens_stay_with_their_person(client, other, app):
     other.set_up("bo")
     assert json.loads(other.get("/api/music")[1])["song"] is None
     assert "r1" not in client.get("/export.json")[1]
-
-
-def test_without_a_client_id_it_says_so(client, server):
-    client.set_up()
-    assert "Not set up on homehub" in client.get("/spotify")[1]
-    assert client.get("/spotify/link")[0].status == 404
 
 
 def test_the_policy_lets_in_artwork_and_nothing_else(client):
@@ -282,7 +273,7 @@ def test_it_asks_again_soon_and_sooner_as_a_song_ends(linked, clock):
                        (200, playing_for(90, "Two", "2"), {})]
     assert service.song("al")["title"] == "One"
     assert service.ends_in("al") == pytest.approx(60.4)
-    clock[0] += 2.9
+    clock[0] += module.ASK_SECONDS - 0.1
     service.song("al")
     assert len(spotify.asked) == 1
     clock[0] += 0.2
@@ -333,3 +324,26 @@ def test_a_change_is_waited_for_until_it_shows(linked, monkeypatch):
     before = service.song("al")
     service.settle("al", before)
     assert service.song("al")["title"] == "Two" and len(spotify.asked) == 4
+
+
+def test_linking_goes_straight_back_to_the_app(client, app):
+    """Linking returns straight to the app: its web view takes "/" as home."""
+    client.set_up("al")
+    assert link(client).headers["Location"] == "/"
+
+
+def test_a_failed_link_says_so_readably_in_light_and_dark(client, app):
+    client.set_up("al")
+    said = client.get("/spotify/callback?code=abc&state=wrong")[1]
+    assert "link. Try again" in said and 'href="/"' in said
+    assert "prefers-color-scheme:dark" in said and "background:" in said
+
+
+def test_spotifys_logo_is_served_from_homehub_alone(client, app, tmp_path):
+    """The app shows Spotify's logo on the music strip; the file is never in a repo."""
+    app.config = type(app.config)(**{**app.config.__dict__, "spotify_dir": tmp_path})
+    (tmp_path / "spotify-white.png").write_bytes(b"\x89PNG logo")
+    response, body = client.get("/spotify-white.png")
+    assert response.status == 200 and response.headers["Content-Type"] == "image/png"
+    other = client.get("/spotify-purple.png")[0]  # only their two files: anything else isn't
+    assert other.headers["Content-Type"] != "image/png"

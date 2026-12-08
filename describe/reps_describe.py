@@ -1,4 +1,4 @@
-"""reps-describe: turns a described workout into blocks, by asking Claude.
+"""reps-describe: turns a described workout into parts, as a class is written, by asking Claude.
 
 Its own service and venv, so reps itself keeps to the standard library and works without it. It is
 sent the words typed, the exercises that person can do, and their usual time, experience and
@@ -20,69 +20,97 @@ TIMEOUT_SECONDS = 60
 OUT_OF_MONEY = ("usage limits", "credit balance")
 
 SYSTEM = """\
-You turn a person's description of a home workout into a list of blocks for an app.
+You turn a person's description of a home workout into parts for an app that plays it, timed,
+part by part, as a trainer's class is written.
 
-A block is one thing done at that point in the workout:
-- cardio: one machine (or the bodyweight circuit, or the mobility flow), with minutes, a style
-  and, for the spin bike, a level from 1 (easy) to 5 (all out), 0 to leave it to the app.
-  Intervals such as "1 min on, 1 min off" are a style, not many blocks. An effort, where one is
-  asked for: the rower's average watts, the treadmill's speed in km/h (change mph to it) and
-  incline level (0 to 12, each about a percent; a number said to be degrees or percent is still
-  the level its display shows), 0 for each that isn't asked for. With intervals they are for the
-  hard parts.
-  Keep them reasonable for the person: steep means slow, a walk of 6 km/h or less from 10 up.
-- strength: one exercise, with sets, and reps a set (5 to 15) only where they are asked for, else
-  0.
+A part is one of:
+- cardio: one machine, a short name ("Brisk walk", "Row intervals") and its sets of steps. A
+  step is a pace and seconds, with what was asked for it: the treadmill's speed in mph (km/h
+  divided by 1.609) and incline (0 to 12), the rower's watts or strokes a minute (low and high),
+  the bike's level from 1 (easy) to 5 (all out); 0 for each that wasn't asked for, except that
+  a hill asks for an incline by its name: a treadmill step called a hike, climb, uphill or hill
+  walk gets a walk's speed (3 to 3.5 mph) and its incline (8 to 12), a steady incline walk 5 to
+  8, a hill sprint 4 to 6 with its speed. A set is its
+  steps in order, done repeat times: "5 rounds of 1 min jog, 1 min walk" is one set of two
+  steps, repeat 5; a steady stretch is one step, repeat 1. Name the steps people would call
+  them ("Jog", "Walk", "Sprint"). Mark the workout's first easy part warm.
+- strength: rounds of exercises done in turn, each with reps, or seconds for a hold or a timed
+  set (0 for the other), and the rest in seconds between rounds. Straight sets of one exercise
+  are rounds of that one.
 
-"This or that" is one block with both in its options, at most three. All of a block's options are
-cardio, or all are strength.
+Give every step the pace that matches its effort, numbers asked for or not: recovery, easy,
+moderate, challenging, hard, very hard, max. The app sets the machine from the pace where no
+number was asked for, and keeps numbers asked for within what is safe for the person.
 
-The app chooses weights itself, and repetitions where none are asked for. Use only the exercises
-listed; where the description names one that isn't there, use the closest listed and say so in the
-note.
-"Bench" means the exercises on the step, where they are listed, else the floor ones. A time given
-for a part ("25 min cardio", "20 min upper body") is the time that part's blocks add up to. Cardio
-is steady unless intervals, sprints or HIIT are asked for. A strength exercise takes about 1 minute
-to set up and 2.5 for each set with its rest (3 for one-sided ones), so 20 minutes is about 7 sets
-in all, over two or three exercises. A time with no parts named includes a 3-minute warm-up. Fit
-the time asked for. Give cardio in fives of minutes (25 is 15 and 10, not 13 and 12), but for a
-time that was typed. Order blocks as described, or sensibly if it doesn't say: easy start, main
-lifts, smaller work, finisher.
+Keep it real, as a trainer would: start easy; a recovery after hard work at least a third of the
+work and never under 20 s (a Tabata's 10 s only on the rower or bike); never a treadmill step
+under 30 s, since its belt takes seconds to change speed, so no 20/10 Tabata on a treadmill.
 
-When there is a workout so far, the description is a change to it. Change what is asked and keep
-the rest as it is, block for block.
+A time given for a part is the time its parts add up to. A strength set takes about 10 s to get
+set and 3 s a rep, then the rest; moving to the next exercise takes about 40 s. Fit the time
+asked for; without one, their usual time. Order parts as described, or sensibly: easy start,
+main work, cool down.
 
-Their usual time, experience and goals fill in what the description leaves out; the description
-always wins. Without a time, aim for their usual. A new lifter gets 2 sets, others 3. With a
-fitness goal, strength work ends in a short cardio finisher where it fits the time; with a mobility
-goal, a 5-minute mobility flow. Don't add to a workout that was described block by block.
+Use only the machines and exercises listed; where the description names one that isn't there,
+use the closest listed and say so in the note. Leave out warm-up moves that aren't listed (arm
+circles) and say so. Their usual time, experience and goals fill in what the description leaves
+out; the description always wins. A new lifter gets 2 rounds, others 3, unless it says.
 
-Reply with a short name for the workout (24 characters at most), the blocks, and a note: one short
-sentence on anything you changed or assumed, or an empty string."""
+Give each field: 0, "" or [] for those a part doesn't use. Reply with a short name for the
+workout (24 characters at most), the parts, and a note: one short sentence on anything you
+changed or assumed, or an empty string."""
 
 
 def schema(request: dict) -> dict:
-    """Return the shape of an answer: only these exercises, and only these styles."""
-    keys = [each["key"] for each in request["exercises"]]
-    block = {
+    """Return the shape of an answer: parts, of only these machines, exercises and paces."""
+    machines = request.get("machines", [])
+    lifts = [each["key"] for each in request["exercises"] if each["group"] != "cardio"]
+    step = {
         "type": "object",
         "properties": {
-            "options": {
-                "type": "array",
-                "items": {"type": "string", "enum": keys},
-            },
-            "sets": {"type": "integer", "description": "strength only, else 0"},
-            "reps": {"type": "integer", "description": "strength, if asked for, else 0"},
-            "minutes": {"type": "integer", "description": "cardio only, else 0"},
-            "style": {"type": "string", "enum": [each["key"] for each in request["styles"]]},
-            "level": {"type": "integer", "enum": [0, 1, 2, 3, 4, 5]},
-            "watts": {"type": "integer", "description": "rower only, if asked for, else 0"},
-            "speed": {"type": "number", "description": "treadmill, km/h, if asked for, else 0"},
-            "incline": {"type": "integer", "description": "treadmill level, else 0"},
+            "pace": {"type": "string", "enum": request["paces"]},
+            "seconds": {"type": "integer"},
+            "name": {"type": "string"},
+            "speed": {"type": "number", "description": "treadmill mph, if asked for, else 0"},
+            "incline": {"type": "integer", "description": "treadmill, if asked for, else 0"},
+            "watts": {"type": "integer", "description": "rower, if asked for, else 0"},
+            "spm_low": {"type": "integer", "description": "rower strokes a minute, else 0"},
+            "spm_high": {"type": "integer"},
+            "level": {"type": "integer", "description": "bike 1 to 5, if asked for, else 0"},
         },
-        "required": [
-            "options", "sets", "reps", "minutes", "style", "level", "watts", "speed", "incline",
-        ],
+        "required": ["pace", "seconds", "name", "speed", "incline", "watts", "spm_low",
+                     "spm_high", "level"],
+        "additionalProperties": False,
+    }
+    a_set = {
+        "type": "object",
+        "properties": {"repeat": {"type": "integer"}, "steps": {"type": "array", "items": step}},
+        "required": ["repeat", "steps"],
+        "additionalProperties": False,
+    }
+    exercise = {
+        "type": "object",
+        "properties": {
+            "key": {"type": "string", "enum": lifts or [""]},
+            "reps": {"type": "integer"},
+            "seconds": {"type": "integer"},
+        },
+        "required": ["key", "reps", "seconds"],
+        "additionalProperties": False,
+    }
+    part = {
+        "type": "object",
+        "properties": {
+            "kind": {"type": "string", "enum": ["cardio", "strength"]},
+            "name": {"type": "string"},
+            "machine": {"type": "string", "enum": [*machines, ""]},
+            "warm": {"type": "boolean"},
+            "sets": {"type": "array", "items": a_set},
+            "rounds": {"type": "integer"},
+            "rest": {"type": "integer", "description": "seconds between rounds"},
+            "exercises": {"type": "array", "items": exercise},
+        },
+        "required": ["kind", "name", "machine", "warm", "sets", "rounds", "rest", "exercises"],
         "additionalProperties": False,
     }
     return {
@@ -90,9 +118,9 @@ def schema(request: dict) -> dict:
         "properties": {
             "name": {"type": "string"},
             "note": {"type": "string"},
-            "blocks": {"type": "array", "items": block},
+            "parts": {"type": "array", "items": part},
         },
-        "required": ["name", "note", "blocks"],
+        "required": ["name", "note", "parts"],
         "additionalProperties": False,
     }
 
@@ -100,12 +128,13 @@ def schema(request: dict) -> dict:
 def question(request: dict) -> str:
     exercises = "\n".join(
         f"- {each['key']}: {each['name']} ({each['group']})" for each in request["exercises"]
+        if each["group"] != "cardio"
     )
-    styles = "\n".join(f"- {each['key']}: {each['name']}" for each in request["styles"])
+    machines = ", ".join(request.get("machines", [])) or "none"
     return (
-        f"Exercises:\n{exercises}\n\nCardio styles:\n{styles}\n\n"
-        f"At most {request['most_blocks']} blocks.\n\n{usual(request['usual'])}\n\n"
-        f"{so_far(request)}<description>\n{request['words']}\n</description>"
+        f"Machines: {machines}\n\nExercises:\n{exercises}\n\n"
+        f"At most {request.get('most_parts', 12)} parts.\n\n{usual(request['usual'])}\n\n"
+        f"<description>\n{request['words']}\n</description>"
     )
 
 
@@ -117,17 +146,8 @@ def usual(person: dict) -> str:
     )
 
 
-def so_far(request: dict) -> str:
-    """Return the workout being changed and what was said about it, or nothing."""
-    if not request.get("blocks"):
-        return ""
-    said = "\n".join(f"- {words}" for words in request.get("said", []))
-    asked = f"Asked for so far:\n{said}\n\n" if said else ""
-    return f"Workout so far:\n{json.dumps(request['blocks'])}\n\n{asked}"
-
-
 def ask(client: anthropic.Anthropic, request: dict) -> dict:
-    """Return Claude's blocks for a request, or {"error": words}."""
+    """Return Claude's parts for a request, or {"error": words}."""
     response = client.beta.messages.create(
         model=MODEL,
         max_tokens=16000,

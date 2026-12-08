@@ -136,7 +136,11 @@ def _advance_loaded(
         _advance_bridge(track, done, heavier, rir, sets, low)
         return
     counts = Counter(load for load, _ in done.sets)
-    used = min(counts, key=lambda load: (-counts[load], load))
+    # With the weight changed between sets, the heaviest done for the range's bottom is where
+    # they are (15, 20, 25 lb, all for 8 or more: 25); else the one used most, the lighter if tied.
+    reached = [load for load, reps in done.sets if reps >= low]
+    used = (max(reached) if len(counts) > 1 and reached
+            else min(counts, key=lambda load: (-counts[load], load)))
     if used != track.load:
         track.load, track.misses, track.stepped_from = shift(loads, used, 0), 0, None
         track.floor = 0
@@ -163,7 +167,9 @@ def _advance_loaded(
         _step(track, second, low, f"You got {worst}s with 4 or more left, so two loads up.")
         return
     needed = earn_reps(track.load, heavier, low) + track.extra.get(track.load, 0)
-    if worst >= needed and rir >= 1:
+    # The reps to earn are at 1 in reserve: each left past that is one more that could be done.
+    credited = worst + max(0, rir - 1)
+    if credited >= needed and rir >= 1:
         if needs_bridge(track.load, heavier, low):
             track.bridge = 1
             track.why = f"{pounds(heavier)} is a big jump: first set there, the rest as before."
@@ -172,7 +178,9 @@ def _advance_loaded(
             _step(track, heavier, low, why)
         return
     track.stepped_from = None
-    track.why = f"{needed}s at {pounds(track.load)} earn the next load; last time {worst}s."
+    left = f" with {rir} left" if done.rir is not None else ""
+    track.why = (f"{needed}s at {pounds(track.load)} with 1 left earn the next load; "
+                 f"last time {worst}s{left}.")
 
 
 def _step(track: Track, load: float, low: int, why: str) -> None:
@@ -252,7 +260,7 @@ def replay(
             _advance_unloaded(track, done, 60 if exercise.kind == "time" else UNLOADED_TOP)
         previous = done.day
     if track.load is not None and track.load not in loads:
-        track.load = shift(loads, track.load, 0)  # the step's limit came down
+        track.load = shift(loads, track.load, 0)  # the loads it may use have changed
     return track
 
 

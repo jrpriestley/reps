@@ -3,7 +3,7 @@
 import threading
 import time
 
-STALE_SECONDS = 15  # HeartCast sends every 5, so this rides out two missed
+STALE_SECONDS = 15  # a monitor sends every few seconds, so this rides out two missed
 NEARBY_SECONDS = 300
 # Long enough to switch to the relay app, which can be found only while it is in front, and back.
 SCAN_SECONDS = 120

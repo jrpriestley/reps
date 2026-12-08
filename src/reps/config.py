@@ -16,7 +16,6 @@ class Config:
     shadow_file: Path = Path("/etc/shadow")
     ember_dir: Path = Path("/usr/local/share/ember")  # Amazon Ember, kept out of the repo
     spotify_dir: Path = Path("/usr/local/share/spotify")  # their logo, kept out of the repo
-    copies_sent: Path = Path("/var/lib/reps-outbox/sent")  # when copies last left homehub
     describe_socket: Path = Path("/run/reps-describe/sock")
     spotify_client: str = ""  # the developer app's client ID; not a secret
     users: dict[str, str] = field(default_factory=lambda: {"al": "al", "bo": "bo-web"})
@@ -24,14 +23,6 @@ class Config:
     @property
     def database(self) -> Path:
         return self.state_dir / "reps.db"
-
-
-def copied_at(config: Config) -> float | None:
-    """Return when the copies last reached Proton Drive, or None if they never have."""
-    try:
-        return float(config.copies_sent.read_text())
-    except (OSError, ValueError):
-        return None
 
 
 def heart_key() -> str:

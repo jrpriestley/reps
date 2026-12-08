@@ -1,0 +1,279 @@
+{
+ "values": {
+  "goals": [
+   "strength",
+   "fitness"
+  ],
+  "reps": 0,
+  "hold": false,
+  "days": [
+   0,
+   2,
+   4
+  ],
+  "minutes": 45,
+  "day_minutes": {
+   "5": 60
+  },
+  "warm_up": -1,
+  "intervals": true,
+  "experience": "returning",
+  "body_kg": null,
+  "avoid": [],
+  "hurts": [],
+  "libraries": [
+   "fedb"
+  ],
+  "sounds": "loud",
+  "rest": 0,
+  "awake": true,
+  "max_hr": 0,
+  "equipment": [
+   "bike",
+   "dumbbells",
+   "rower",
+   "tower",
+   "treadmill"
+  ],
+  "style": "guided",
+  "makes": {
+   "treadmill": "Echelon",
+   "rower": "Concept2 RowErg"
+  },
+  "born": 0,
+  "sex": ""
+ },
+ "choices": {
+  "goals": [
+   [
+    "strength",
+    "Strength"
+   ],
+   [
+    "fitness",
+    "Fitness"
+   ],
+   [
+    "muscle",
+    "Muscle"
+   ]
+  ],
+  "reps": [
+   5,
+   6,
+   8,
+   10,
+   12,
+   15
+  ],
+  "days": [
+   "Mon",
+   "Tue",
+   "Wed",
+   "Thu",
+   "Fri",
+   "Sat",
+   "Sun"
+  ],
+  "minutes": [
+   30,
+   35,
+   40,
+   45,
+   50,
+   55,
+   60
+  ],
+  "warm_up": [
+   [
+    -1,
+    "Each workout's own (3\u20135 min)"
+   ],
+   [
+    0,
+    "None"
+   ],
+   [
+    120,
+    "2 min"
+   ],
+   [
+    180,
+    "3 min"
+   ],
+   [
+    300,
+    "5 min"
+   ],
+   [
+    480,
+    "8 min"
+   ],
+   [
+    600,
+    "10 min"
+   ]
+  ],
+  "experience": [
+   [
+    "new",
+    "New: two sets of everything"
+   ],
+   [
+    "returning",
+    "Returning: three sets, starting light"
+   ],
+   [
+    "regular",
+    "Regular: three sets"
+   ]
+  ],
+  "avoid": [
+   [
+    "squat",
+    "Squat"
+   ],
+   [
+    "hinge",
+    "Hinge"
+   ],
+   [
+    "lunge",
+    "Lunge"
+   ],
+   [
+    "hpush",
+    "Push"
+   ],
+   [
+    "vpush",
+    "Overhead push"
+   ],
+   [
+    "pull",
+    "Pull"
+   ],
+   [
+    "core",
+    "Core"
+   ],
+   [
+    "arms",
+    "Arms"
+   ]
+  ],
+  "hurts": [],
+  "libraries": [
+   [
+    "",
+    "reps's own (89)"
+   ],
+   [
+    "fedb",
+    "free-exercise-db (121)"
+   ]
+  ],
+  "sounds": [
+   [
+    "loud",
+    "Loud beeps"
+   ],
+   [
+    "quiet",
+    "Quiet beeps"
+   ],
+   [
+    "off",
+    "No beeps"
+   ]
+  ],
+  "rest": [
+   [
+    0,
+    "Coach's choice (60 or 90 s)"
+   ],
+   [
+    30,
+    "30 s"
+   ],
+   [
+    45,
+    "45 s"
+   ],
+   [
+    60,
+    "1 min"
+   ],
+   [
+    90,
+    "1\u00bd min"
+   ],
+   [
+    120,
+    "2 min"
+   ],
+   [
+    180,
+    "3 min"
+   ]
+  ],
+  "style": [
+   [
+    "guided",
+    "Guided",
+    "One set at a time: log each, with timers and rests."
+   ],
+   [
+    "timed",
+    "Timed",
+    "Plays by itself: each part's time and level; change a weight as it goes."
+   ]
+  ],
+  "equipment": [
+   [
+    "dumbbells",
+    "Dumbbells"
+   ],
+   [
+    "step",
+    "Aerobic step"
+   ],
+   [
+    "tower",
+    "Power tower"
+   ],
+   [
+    "bar",
+    "Pull-up bar"
+   ],
+   [
+    "treadmill",
+    "Treadmill"
+   ],
+   [
+    "rower",
+    "Rowing machine"
+   ],
+   [
+    "bike",
+    "Exercise bike"
+   ]
+  ],
+  "sex": [
+   [
+    "",
+    "Not set"
+   ],
+   [
+    "female",
+    "Female"
+   ],
+   [
+    "male",
+    "Male"
+   ]
+  ],
+  "coach_reps": "6\u201312"
+ },
+ "top_bpm": 171
+}

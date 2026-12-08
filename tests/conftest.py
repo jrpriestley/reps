@@ -40,19 +40,25 @@ class Client:
         return self.send("POST", path, body, kind | headers)
 
     def api(self, path, data):
-        response, text = self.send("POST", path, json.dumps(data))
+        response, text = self.send("POST", path, json.dumps(data),
+                                   {"Content-Type": "application/json"})
         return response.status, json.loads(text)
 
     def sign_in(self, user="al", password="right"):
-        return self.post("/login", {"user": user, "password": password})
+        """Sign in as the app does; the token rides as the sign-in cookie, which reps takes."""
+        response, text = self.send("POST", "/api/login", json.dumps(
+            {"user": user, "password": password}), {"Content-Type": "application/json"})
+        token = json.loads(text).get("token")
+        if token:
+            self.cookies["__Host-reps"] = token
+        return response, text
 
     def set_up(self, user="al", equipment=("dumbbells", "tower", "bike")):
+        """A new person's first settings, as the app's setup sends them."""
         self.sign_in(user)
-        self.post("/setup/goals", {"goals": ["strength", "fitness"]})
-        self.post("/setup/equipment", {"equipment": equipment})
-        self.post("/setup/time", {"minutes": "45"})
-        self.post("/setup/days", {"days": ["0", "2", "4"]})
-        self.post("/setup/body", {"experience": "returning", "body_kg": ""})
+        self.api("/api/setup", {"goals": ["strength", "fitness"], "equipment": list(equipment),
+                                "minutes": 45, "days": [0, 2, 4], "experience": "returning",
+                                "body_kg": ""})
         return self
 
 
@@ -64,7 +70,6 @@ def server(tmp_path, monkeypatch):
     )
     config = Config(
         host="reps.test", port=0, bind="127.0.0.1", state_dir=tmp_path, tls_dir=None,
-        copies_sent=tmp_path / "sent",
     )
     running = Server(config, None)
     threading.Thread(target=running.serve_forever, daemon=True).start()

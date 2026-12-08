@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import time
 from pathlib import Path
 
 import pytest
@@ -124,6 +123,24 @@ def test_the_code_is_packed_only_when_something_was_pushed(source, outbox):
 
 
 @needs_gpg
+def test_tellys_settings_and_state_are_packed_without_what_is_rebuilt(source, outbox, tmp_path):
+    backups, repos, key = source
+    etc, state = tmp_path / "etc" / "telly", tmp_path / "var" / "telly"
+    etc.mkdir(parents=True)
+    (etc / "channels.toml").write_text("[[package]]\n")
+    (state / "app").mkdir(parents=True)
+    (state / "app" / "telly.apk").write_bytes(b"apk")
+    (state / "favourites.json").write_text("{}")
+    (state / "catalog.json").write_text("{}")
+    pack(backups, repos, outbox, key, TODAY, (etc, state, tmp_path / "missing"))
+    held = io.BytesIO(opened(outbox / "telly-20261125.tar.gz.gpg", key, tmp_path))
+    with tarfile.open(fileobj=held) as tar:
+        got = [Path(name).name for name in tar.getnames()]
+    assert "channels.toml" in got and "favourites.json" in got
+    assert "telly.apk" not in got and "catalog.json" not in got
+
+
+@needs_gpg
 def test_packing_never_writes_through_a_link(source, outbox, tmp_path):
     backups, repos, key = source
     elsewhere = tmp_path / "elsewhere"
@@ -182,13 +199,3 @@ def test_the_digest_changes_with_the_branches(source):
     assert len(before) == len(hashlib.sha256().hexdigest())
 
 
-def test_me_says_when_the_copies_last_left_and_marks_when_they_stop(client, server):
-    client.set_up()
-    sent = server.RequestHandlerClass.app.config.copies_sent
-    assert "Backup" not in client.get("/me")[1]
-    sent.write_text(f"{time.time():.0f}")
-    page = client.get("/me")[1]
-    assert "Today, to Proton Drive" in page and "copies-late" not in page
-    sent.write_text(f"{time.time() - 4 * 24 * 3600:.0f}")
-    page = client.get("/me")[1]
-    assert "None since" in page and '<body class="copies-late ' in page

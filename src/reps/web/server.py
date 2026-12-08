@@ -1,7 +1,8 @@
-"""The HTTPS server: pages, forms and the session screen's data."""
+"""The HTTPS server: the app's JSON API, sign-in, Spotify linking, fonts and photos."""
 
 import datetime as dt
 import hmac
+import html
 import http.server
 import json
 import math
@@ -18,27 +19,36 @@ from collections.abc import Callable
 from dataclasses import asdict, replace
 
 from reps import describe
-from reps.coach import custom, pace, progress, shorthand, stages
-from reps.coach.generate import FOCUSES, Order, as_blocks, focuses, generate, machines
-from reps.coach.intervals import LEVELS, STYLES, is_levelled
+from reps.coach import custom, energy, pace, progress, routines, shorthand, stages, timeline
+from reps.coach.generate import (
+    CLASS,
+    FOCUSES,
+    Order,
+    as_parts,
+    classes,
+    generate,
+    machines,
+    offered,
+)
+from reps.coach.generate import LEAST_MINUTES as ORDER_LEAST
+from reps.coach.generate import MOST_MINUTES as ORDER_MOST
+from reps.coach.intervals import LEVELS, is_levelled
 from reps.coach.plan import (
     CORE_SESSIONS,
     GOALS,
     LEAST_MINUTES,
     MOST_MINUTES,
+    REPS,
     Profile,
     Session,
-    available,
-    follow,
     next_session,
     swap,
-    working_sets,
 )
-from reps.conductor import OPEN_SPOTIFY, Conductor
-from reps.config import Config, copied_at, heart_key
-from reps.guides import guide_for
-from reps.gym import DIAL_LOADS
-from reps.library import EQUIPMENT, EXERCISES, PATTERNS
+from reps.conductor import Conductor, is_unseen, unseen
+from reps.config import Config, heart_key
+from reps.guides import Guide, guide_for
+from reps.gym import DIAL_LOADS, KG_PER_LB
+from reps.library import EQUIPMENT, EXERCISES, LIBRARIES, MAKE_LENGTH, PATTERNS
 from reps.spotify import (
     ARTWORK_HOST,
     FailedError,
@@ -47,27 +57,31 @@ from reps.spotify import (
     Spotify,
     UnlinkedError,
 )
-from reps.store import LOGIN_SECONDS, Store, local_day, week_number, week_start
-from reps.web import music_pages, pages, progress_pages, ui, workout_pages
+from reps.store import Store, local_day, week_number, week_start
+from reps.web import app_api, builder, shown
 from reps.web.auth import Lockout, Shadow
 from reps.web.heart import LEAST_BPM, MOST_BPM, Heart
-from reps.web.icons import ICON_SIZES, icon_png, manifest
-from reps.web.layout import ASSETS, BARS, THEMES, asset, login_page
 
 COOKIE = "__Host-reps"
 THEME_COOKIE = "reps_theme"
 HISTORY_COOKIE = "reps_history"
+TODAY_COOKIE = "reps_today"  # Today's plan shown as a list or timed
+TODAY_VIEWS = ("list", "timed")
+ADD_BY_COOKIE = "reps_add_by"
 HISTORY_VIEWS = ("calendar", "list", "progress")
 MAX_BODY = 64 * 1024
-LATER = "/me/describe"  # described from Me, to keep; from Today, to have now
+LATER = "/me/describe"  # described to keep, or to have now
 DESCRIBE_PATHS = ("/describe", LATER)
 SEEKS = {"back": -15, "forward": 15}  # seconds
 MOST_TALK = 12
 MOST_PROMPTS = 50
+MOST_OWN = 60  # exercises a person made
 MOST_ASKED = 30  # descriptions sent to Claude, per person and day
 TLS_HANDSHAKE = b"\x16"
-SPOTIFY_LOGO = re.compile(r"spotify-(?:black|white)\.png")
-EMBER_FILE = re.compile(r"ember-(?:display-)?\d{3}\.woff2")
+# TrueType, named, as CoreText needs
+EMBER_FILE = re.compile(r"ember-(?:display-)?\d{3}\.(?:woff2|ttf)")
+SPOTIFY_LOGO = re.compile(r"spotify-(?:black|white)\.png")  # their files, on homehub only
+PHOTO_FILE = re.compile(r"photos/[A-Za-z0-9_-]+/\d\.jpg")  # free-exercise-db's
 SCAN_REFRESH_SECONDS = 4
 
 CONTENT_POLICY = (
@@ -96,6 +110,33 @@ class App:
         self.conductor = Conductor(self.spotify)
         self.asked: dict[tuple[str, dt.date], int] = {}
         self.asked_lock = threading.Lock()
+        self.hushed: set[str] = set()  # those whose music a workout's pause stopped
+        # Runs what may wait on Spotify, without holding up the answer (a test runs it at once).
+        self.later: Callable[[Callable[[], None]], None] = lambda work: threading.Thread(
+            target=work, daemon=True).start()
+
+    def workout_moved(self, person: str, kind: str, at: float | None = None) -> None:
+        """Pause the music as a workout pauses, finishes or is thrown away; play it again as
+        it resumes, if a pause stopped it In the background: Spotify takes its time. An
+        event sent late (the phone was offline) leaves the music as it is now."""
+        if not self.spotify.client_id or not self.store.spotify_token(person):
+            return
+        if at is not None and abs(time.time() - at) > MUSIC_FOLLOWS_SECONDS:
+            return
+
+        def move() -> None:
+            if kind == "resume":
+                if person in self.hushed:
+                    self.hushed.discard(person)
+                    self.trying(person, lambda: self.spotify.resume(person))
+                return
+            song = self.spotify.song(person)
+            if song and song["playing"]:
+                if self.trying(person, lambda: self.spotify.pause(person)) == "" and \
+                        kind == "pause":
+                    self.hushed.add(person)
+
+        self.later(move)
 
     def usual_minutes(self, person: str, today: dt.date) -> int:
         setup = self.store.person(person)
@@ -113,21 +154,32 @@ class App:
         store = self.store
         linked = bool(store.spotify_token(person)) and bool(self.spotify.client_id)
         song, note = self.spotify.song(person), ""
+        if song:
+            song = song | {"at": round(self.spotify.played(person, song), 1)}
         setup, session = store.person(person), store.active(person)
         mix = store.mix(person, session["mix"] if session else setup["mix"])
-        if linked and session:
+        wanted = None
+        if linked and session and session["paused_at"] is None:  # paused: the music waits
             moment, wanted = self.cue(session, mix)
             playing = bool(song and song["playing"])
             if wanted or mix:
                 note = self.conductor.follow(
-                    person, session["id"], moment, wanted, playing, setup["speaker"]
+                    person, session["id"], moment, wanted, playing, setup["speaker"],
+                    on=song.get("context", "") if song else "",
                 )
         mixes = [{"id": each["id"], "name": each["name"]} for each in store.mixes(person)]
         shown = {"id": mix["id"], "name": mix["name"]} if mix else None
         after = self.spotify.following(person, song) if linked else None
         soon = self.spotify.ends_in(person) if linked else None
+        if not wanted and mix:  # before a workout: the mix's, to start with
+            wanted = stages.any_playlist(mix["stages"], int(time.time() // 3600))
         return {"linked": linked, "song": song, "note": note, "mix": shown, "mixes": mixes,
-                "next": after, "soon": soon}
+                "next": after, "soon": soon, "unseen": is_unseen(note),
+                # For the app to wake Spotify on the phone itself: reps's Spotify app ID
+                # (public) and the playlist wanted now.
+                "client_id": self.spotify.client_id if linked else "",
+                "wanted": {"uri": wanted["uri"], "name": wanted.get("name", "")}
+                if wanted else None}
 
     def cue(self, session: sqlite3.Row, mix: dict | None) -> tuple[str, dict | None]:
         """Return the moment a session is at for music, and its playlist: the block's own first."""
@@ -154,6 +206,8 @@ class App:
             return self.trying(person, lambda: self.spotify.seek(person, SEEKS[action]))
         if action == "toggle":
             return self.trying(person, lambda: self.toggle_music(person))
+        if action == "start":  # again, with Spotify just opened on the phone
+            return self.trying(person, lambda: self.start_music(person))
         raise ValueError("action")
 
     def changing(self, person: str, command: Callable[[], None]) -> str:
@@ -169,8 +223,7 @@ class App:
         try:
             command()
         except NoDeviceError:
-            speaker = self.store.person(person)["speaker"]
-            return f"Spotify can't see {speaker}" if speaker else OPEN_SPOTIFY
+            return unseen(self.store.person(person)["speaker"])
         except RefusedError:
             return "Spotify won't do that just now"
         except (FailedError, UnlinkedError):
@@ -263,15 +316,19 @@ class App:
         history = self.store.history(person)
         profile = replace(profile, reps=workout["reps"] or profile.reps)
         return custom.build(
-            profile, workout["name"], workout["blocks"], counts, history, today
+            profile, workout["name"], workout["parts"], counts, history, today,
+            bool(workout["circuit"]),
         )
 
 
-def read_date(text: str, otherwise: dt.date) -> dt.date:
-    try:
-        return dt.date.fromisoformat(text)
-    except ValueError:
-        return otherwise
+def player_style(view: str, style: str) -> str:
+    """Return how a session plays: Timed if Today showed it timed; from the list, the person's
+    own way unless that is Timed, when Guided."""
+    if view == "timed":
+        return "timed"
+    if view == "list" and style == "timed":
+        return "guided"
+    return style
 
 
 def clamp_minutes(value: str, usual: int) -> int:
@@ -309,6 +366,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
         """Refuse other names: homehub's share cookies with its other services."""
         host = urllib.parse.urlsplit(f"//{self.headers.get('Host', '')}").hostname
         return host == self.app.config.host
+
+    def bearer(self) -> str | None:
+        """Return the app's token, sent as ``Authorization: Bearer``, or None."""
+        given = self.headers.get("Authorization", "")
+        return given.removeprefix("Bearer ").strip() if given.startswith("Bearer ") else None
+
+    def signed_in(self) -> str | None:
+        """Return who is asking: the app's token, or the cookie its Spotify linking view sends."""
+        token = self.bearer()
+        person = self.app.store.login_person(token if token is not None else self.cookie(COOKIE))
+        return person if person in self.app.config.users else None
+
+    def from_app(self, path: str) -> bool:
+        """Whether a request is the app's, which a browser can't forge from another site: a
+        token it would never attach, or JSON, which it would have to ask leave to send."""
+        if not path.startswith("/api/"):
+            return False
+        json_sent = self.headers.get("Content-Type", "").startswith("application/json")
+        return self.bearer() is not None or (path == "/api/login" and json_sent)
 
     def same_origin(self) -> bool:
         origin = urllib.parse.urlsplit(self.headers.get("Origin", ""))
@@ -348,25 +424,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(data)
 
-    def theme(self) -> str:
-        """Return the theme this browser keeps."""
-        theme = self.cookie(THEME_COOKIE)
-        return theme if theme in THEMES else "system"
-
-    def send_page(
-        self, text: str, status: int = 200, headers: dict[str, str] | None = None
-    ) -> None:
-        theme = self.cookie(THEME_COOKIE)
-        if theme in BARS:
-            text = text.replace('<html lang="en">', f'<html lang="en" data-theme="{theme}">', 1)
-            text = text.replace('content="light dark"', f'content="{THEMES[theme][1]}"', 1)
-            for colour in BARS.values():
-                text = text.replace(f'"theme-color" content="{colour}"',
-                                    f'"theme-color" content="{BARS[theme]}"', 1)
-        copied = copied_at(self.app.config)
-        if copied and pages.copies_late(copied, time.time()):  # a dot on Me
-            text = text.replace('<body class="', '<body class="copies-late ', 1)
-        self.send(status, text.encode(), "text/html; charset=utf-8", headers)
 
     def send_json(self, data: object, status: int = 200) -> None:
         self.send(status, json.dumps(data).encode(), "application/json")
@@ -378,13 +435,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send(303, headers=headers)
 
     def missing(self) -> None:
-        self.send_page(pages.message_page("There's nothing here."), 404)
+        self.send_json({"error": "There's nothing here."}, 404)
 
     # Routes -----------------------------------------------------------------
 
+    def notice(self, words: str, status: int = 200, back: bool = False) -> None:
+        """A page of words: what a browser gets, and how Spotify linking ends if it fails.
+
+        It has its own background in light and dark, so it reads in the app's web view either
+        way. Back is a link to "/", which the app's web view takes as home.
+        """
+        link = '<p><a href="/">Back to reps</a>' if back else ""
+        text = ("<!doctype html><meta charset=utf-8><meta name=viewport content="
+                '"width=device-width,initial-scale=1">'
+                '<meta name=color-scheme content="light dark"><title>reps</title><style>'
+                "body{font:17px system-ui;margin:0;padding:2rem;min-height:100vh;"
+                "background:#f4f4f0;color:#10201d}h1,a{color:#00796b}a{font-weight:700}"
+                "@media(prefers-color-scheme:dark){body{background:#0e1514;color:#e8efed}"
+                "h1,a{color:#3ccbb5}}</style>"
+                f"<h1>reps</h1><p>{html.escape(words)}</p>{link}")
+        self.send(status, text.encode(), "text/html; charset=utf-8")
+
     def do_GET(self) -> None:  # noqa: N802 (stdlib name)
         if not self.known_host():
-            self.send_page(pages.message_page(f"Use https://{self.app.config.host}."), 421)
+            self.notice(f"Use https://{self.app.config.host}.", 421)
             return
         url = urllib.parse.urlsplit(self.path)
         query = {key: values[0] for key, values in urllib.parse.parse_qs(url.query).items()}
@@ -393,34 +467,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if url.path.startswith("/feed/"):
             self.feed(url.path, None)
             return
-        person = self.app.store.login_person(self.cookie(COOKIE))
-        if person is None or person not in self.app.config.users:
+        person = self.signed_in()
+        if person is None:
             if url.path.startswith("/api/"):
                 self.send_json({"error": "signed out"}, 401)
             else:
-                self.send_page(login_page(), 200 if url.path == "/" else 401)
+                self.notice(RETIRED)
             return
         setup = self.app.store.person(person)
-        if not setup["ready"] and not url.path.startswith("/setup/"):
-            self.redirect(f"/setup/{pages.FIRST_STEPS[0]}")
+        if not setup["ready"] and url.path.startswith("/api/") and url.path != "/api/me":
+            self.send_json({"error": "set up first", "setup": True}, 409)
             return
         self.get_page(person, setup, url.path, query)
 
     do_HEAD = do_GET  # noqa: N815 (stdlib name)
 
     def send_public(self, path: str) -> bool:
-        icons = {f"/icon-{size}.png": size for size in ICON_SIZES}
-        day, month, year = "max-age=86400", "max-age=2592000", "max-age=31536000, immutable"
+        """What needs no sign-in: Ember and Spotify's logo (the app fetches both before signing
+        in, and keeps them; neither is ever in a repo or the app)."""
+        month = "max-age=2592000"
         name = path.lstrip("/")
-        if path in icons:
-            self.send(200, icon_png(icons[path]), "image/png", cache=day)
-        elif name in ASSETS:
-            self.send(200, asset(name), ASSETS[name], cache=year)
-        elif path == "/manifest.webmanifest":
-            self.send(200, manifest().encode(), "application/manifest+json", cache=day)
-        elif EMBER_FILE.fullmatch(name) and (self.app.config.ember_dir / name).is_file():
+        if EMBER_FILE.fullmatch(name) and (self.app.config.ember_dir / name).is_file():
             font = (self.app.config.ember_dir / name).read_bytes()
-            self.send(200, font, "font/woff2", cache=month)
+            self.send(200, font, f"font/{name.rsplit('.', 1)[1]}", cache=month)
         elif SPOTIFY_LOGO.fullmatch(name) and (self.app.config.spotify_dir / name).is_file():
             logo = (self.app.config.spotify_dir / name).read_bytes()
             self.send(200, logo, "image/png", cache=month)
@@ -429,72 +498,92 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return True
 
     def get_page(self, person: str, setup: dict, path: str, query: dict[str, str]) -> None:
+        """The app's reads."""
         store, today = self.app.store, dt.date.today()
-        if path == "/":
-            self.today(person, query, today)
-        elif path == "/week":
+        if path == "/api/session":
+            self.send_session(person)
+        elif path == "/api/me":
+            self.send_json(app_api.me(person, setup))
+        elif path == "/api/week":
+            store.reckon(person)
             done = store.done_since(person, week_start(today))
             pick = store.picked(person, today)
             order = store.picked_order(person, today)
-            if order:
-                pick = {"name": FOCUSES[Order.read(order).focus]}
-            self.send_page(pages.week_page(person, setup, done, today, pick))
-        elif path == "/history":
-            self.history(person, query, today)
-        elif path.startswith("/how/"):
-            self.how(person, path.removeprefix("/how/"))
-        elif path.startswith("/progress/"):
-            key = path.removeprefix("/progress/")
-            line = next((each for each in progress.lines(store.history(person))
-                         if each.exercise.key == key), None)
-            if line:
-                self.send_page(progress_pages.exercise_page(person, line))
+            if order:  # what Today says it is: a class by its name, else its focus
+                made = Order.read(order)
+                pick = {"name": routines.title(made.routine, list(made.cardio))
+                        if made.focus == CLASS else FOCUSES[made.focus]}
+            self.send_json(shown.week_shown(setup, done, today, pick))
+        elif path == "/api/history":
+            store.reckon(person)
+            self.send_json({"sessions": [shown.session_shown(row)
+                                         for row in store.finished(person)]})
+        elif path.startswith("/api/history/"):
+            store.reckon(person)
+            found = self.own_session(person, path.removeprefix("/api/history/"))
+            if found is None or found["ended"] is None:
+                self.send_json({"error": "no such workout"}, 404)
             else:
-                self.missing()
-        elif path.startswith("/history/"):
-            row = self.own_session(person, path.removeprefix("/history/"))
-            if row is None:
-                self.missing()
+                self.send_json(shown.past_shown(store, found))
+        elif path == "/api/progress":
+            done = store.history(person)
+            store.reckon(person)
+            burned = energy.by_week(
+                [(local_day(row["started"]), row["kcal_cardio"], row["kcal_lifting"])
+                 for row in store.finished(person)], today, progress.WEEKS)
+            self.send_json(app_api.progress(progress.by_week(done, today), progress.lines(done),
+                                            burned))
+        elif path == "/api/adjust":
+            self.send_json(self.adjust_offered(person, query.get("minutes", "")))
+        elif path.startswith("/api/how/"):
+            key = path.removeprefix("/api/how/").removeprefix("finisher-")
+            guide = guide_for(key)
+            if guide is None:
+                self.send_json({"error": "no guide"}, 404)
             else:
-                self.send_page(pages.past_session_page(person, store, row, "sure" in query))
-        elif path == "/theme":
-            self.send_page(pages.theme_page(person, self.theme()))
-        elif path == "/me":
-            mix = store.mix(person, setup["mix"])
-            self.send_page(pages.me_page(
-                person, setup, len(store.workouts(person)), mix["name"] if mix else "",
-                bool(store.spotify_token(person)), pages.missing_patterns(store, person),
-                copied_at(self.app.config), self.theme(),
-            ))
-        elif path == "/setup":
-            self.redirect("/me")
-        elif path == "/pick":
-            self.send_page(self.picker(person))
-        elif path == "/generate":
-            self.send_page(self.order_page(person))
-        elif path in DESCRIBE_PATHS:
-            wanted = query.get("prompt", "")
-            words = next((each["words"] for each in store.prompts(person)
-                          if str(each["id"]) == wanted), "")
-            self.send_page(self.describe_form(person, path == LATER, words))
-        elif path == "/adjust":
-            self.send_page(self.adjust_form(person, query))
-        elif path == "/weights":
-            self.send_page(self.weights_form(person))
-        elif path == "/gym":
-            gym = store.gym()
-            self.send_page(
-                pages.gym_page(person, gym.step_limit_lb, gym.step_confirmed, gym.step_allows_lb)
-            )
-        elif path.removeprefix("/setup/") in pages.STEPS and path.startswith("/setup/"):
-            self.send_page(pages.setup_page(person, path.removeprefix("/setup/"), setup))
-        elif path == "/session":
-            if store.active(person):
-                self.send_page(pages.session_page())
-            else:
-                self.redirect("/")
-        elif path == "/api/session":
-            self.send_session(person)
+                name = EXERCISES[key].name if key in EXERCISES else custom.CARDIO.get(key, key)
+                # Empty link and source: an app built before guides lost their links reads them.
+                how = guide.as_dict(self.photos(guide)) | {"link": "", "source": ""}
+                self.send_json({"name": name, "how": how})
+        elif path == "/api/devices":
+            try:
+                found = [each["name"] for each in self.app.spotify.devices(person)]
+            except (FailedError, RefusedError, UnlinkedError):
+                found = []
+            self.send_json({"devices": found, "chosen": setup["speaker"],
+                            "linked": bool(store.spotify_token(person))})
+        elif path.startswith("/api/builder/"):
+            self.builder_opened(person, path.removeprefix("/api/builder/"))
+        elif path == "/api/add":
+            profile = store.profile(person, LEAST_MINUTES)
+            kinds = []
+            for kind in shown.MOVEMENTS:
+                keys = custom.choices(profile, kind) if kind != "cardio" else []
+                if keys:
+                    kinds.append({"key": kind, "label": shown.CATEGORIES[kind],
+                                  "exercises": [{"key": key, "name": EXERCISES[key].name,
+                                                 "icon": shown.icon_of(key),
+                                                 "tone": shown.tone_of(key),
+                                                 "listed": bool(EXERCISES[key].listed)}
+                                                for key in keys if key in EXERCISES]})
+            self.send_json({"kinds": kinds})
+        elif path == "/api/mixes":
+            usual = setup["mix"] if store.mix(person, setup["mix"]) else None
+            self.send_json(app_api.mixes(store.mixes(person), usual,
+                                         bool(store.spotify_token(person))))
+        elif path == "/api/playlists":
+            try:
+                found = self.app.spotify.playlists(person)
+            except (FailedError, RefusedError, UnlinkedError):
+                found = []
+            self.send_json({"playlists": [{"name": each["name"], "uri": each["uri"]}
+                                          for each in found]})
+        elif path == "/api/change":
+            self.api_change(person)
+        elif path == "/api/settings":
+            self.send_json(app_api.settings(setup, store.top_bpm(person)))
+        elif path == "/api/today":
+            self.api_today(person, setup, query)
         elif path == "/api/heart":
             self.app.heart.mark_here(person)
             bpm = self.app.heart.now(person)
@@ -502,14 +591,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_json({"set": bool(setup["heart_name"]), "bpm": bpm, "unsure": unsure})
         elif path == "/api/music":
             self.send_json(self.app.music(person))
-        elif path == "/music" or path.startswith("/music/"):
-            self.get_music(person, setup, path, query)
-        elif path.startswith("/spotify"):
+        elif PHOTO_FILE.fullmatch(path.lstrip("/")) and (
+                self.app.config.state_dir / path.lstrip("/")).is_file():
+            photo = (self.app.config.state_dir / path.lstrip("/")).read_bytes()
+            self.send(200, photo, "image/jpeg", cache="max-age=2592000")
+        elif path in ("/spotify/link", "/spotify/callback"):
             self.get_spotify(person, path, query)
-        elif path == "/heart":
-            self.heart_setup(person, setup, query)
-        elif path == "/workouts" or path.startswith("/workouts/"):
-            self.get_workouts(person, path, query)
         elif path == "/export.json":
             data = json.dumps(store.export(person), indent=1).encode()
             name = {"Content-Disposition": f'attachment; filename="reps-{person}.json"'}
@@ -517,56 +604,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         else:
             self.missing()
 
-    def how(self, person: str, key: str) -> None:
-        guide = guide_for(key)
-        if guide is None:
-            self.missing()
-            return
-        plain = key.removeprefix("finisher-")
-        name = EXERCISES[plain].name if plain in EXERCISES else custom.CARDIO[plain]
-        self.send_page(pages.how_page(person, name, plain, guide))
 
-    def history(self, person: str, query: dict[str, str], today: dt.date) -> None:
-        """Show past sessions as a calendar or a list, remembering which was last chosen."""
-        sessions = self.app.store.finished(person)
-        view = query.get("view") or self.cookie(HISTORY_COOKIE)
-        view = view if view in HISTORY_VIEWS else "calendar"
-        headers = None
-        if "view" in query:
-            kept = f"{HISTORY_COOKIE}={view}; Path=/; Max-Age=31536000; Secure; SameSite=Lax"
-            headers = {"Set-Cookie": kept}
-        month = read_date(query.get("month", "") + "-01", today).replace(day=1)
-        if "day" in query:
-            day = read_date(query["day"], today)
-            shown = [row for row in sessions if local_day(row["started"]) == day]
-            text = pages.history_day_page(person, shown, day)
-        elif view == "progress":
-            done = self.app.store.history(person)
-            views = pages.history_views(view, f"{month:%Y-%m}")
-            text = progress_pages.progress_page(
-                person, views, progress.by_week(done, today), progress.lines(done)
-            )
-        elif view == "list":
-            text = pages.history_list_page(person, sessions, f"{month:%Y-%m}")
-        else:
-            text = pages.history_calendar_page(person, sessions, month, today)
-        self.send_page(text, headers=headers)
+    def photos(self, guide: Guide) -> list[str]:
+        """Return the guide's photos that are on homehub: they're fetched once, apart."""
+        folder = self.app.config.state_dir / "photos"
+        return [f"/photos/{each}" for each in guide.photos if (folder / each).is_file()]
+
 
     def own_session(self, person: str, number: str):
         return self.app.store.session(person, int(number)) if number.isdecimal() else None
 
-    def today(self, person: str, query: dict[str, str], today: dt.date) -> None:
-        usual = self.app.usual_minutes(person, today)
-        minutes = clamp_minutes(query.get("minutes", ""), usual)
-        plan, pick, order = self.app.today_plan(person, today, minutes)
-        active = self.app.store.active(person) is not None
-        done = self.app.store.done_since(person, week_start(today))
-        counted = sum(row["kind"] != "extra" for row in done)
-        self.send_page(
-            pages.today_page(
-                person, plan, active, "why" in query, pick, counted, order is not None
-            )
-        )
 
     def send_session(self, person: str) -> None:
         store = self.app.store
@@ -580,7 +627,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             exercise = EXERCISES.get(item["key"])
             item["loads"] = profile.gym.loads(exercise, profile.body_kg) if exercise else ()
             item["swappable"] = exercise is not None
-            item["tone"] = ui.tone_of_item(item["key"], item.get("work", 0))
+            item["tone"] = shown.tone_of_item(item["key"], item.get("work", 0))
             item["levels"] = LEVELS if is_levelled(item["key"]) else ()
             item["pace"] = None
             if item["kind"] == "cardio":
@@ -590,7 +637,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     item["key"], asked, profile.experience, seconds / 60, item.get("work", 0) > 0
                 )
             guide = guide_for(item["key"])
-            item["how"] = guide.as_dict() if guide else None
+            item["how"] = guide.as_dict(self.photos(guide)) if guide else None
         self.send_json({
             "id": active["id"],
             "title": plan["title"],
@@ -598,8 +645,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             "sets": [dict(row) for row in store.logged(active["id"])],
             "states": store.states(active["id"]),
             "paused": active["paused_at"] is not None,
-            "simple": setup["style"] == "simple",
+            "style": player_style(plan.get("view", ""), setup["style"]),
+            "timeline": timeline.parts(plan["items"], setup["max_hr"]),
             "sounds": setup["sounds"],
+            "awake": bool(setup["awake"]),
         })
 
     def do_POST(self) -> None:  # noqa: N802 (stdlib name)
@@ -611,246 +660,306 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path.startswith("/feed/") and self.known_host():
             self.feed(path, data)
             return
-        if not self.known_host() or not self.same_origin():
-            self.send_page(pages.message_page("That came from another site."), 403)
+        if not self.known_host() or not (self.same_origin() or self.from_app(path)):
+            self.notice("That came from another site.", 403)
             return
         if path.startswith("/api/"):
             self.post_api(path, data)
             return
-        form = urllib.parse.parse_qs(data.decode(errors="replace"), keep_blank_values=True)
-        if path == "/login":
-            self.login(form)
-            return
-        person = self.app.store.login_person(self.cookie(COOKIE))
-        if person is None or person not in self.app.config.users:
-            self.send_page(login_page(), 401)
-            return
-        self.post_form(person, path, form)
+        self.notice(RETIRED, 404)
 
-    def login(self, form: dict[str, list[str]]) -> None:
+
+    def sign_in(self, given: str, password: str) -> tuple[str, str, int]:
+        """Return a new login's token, or '' with what's wrong and the status to say it with."""
         address = self.client_address[0]
         if self.app.lockout.locked(address):
-            self.send_page(login_page("Too many tries. Wait ten minutes."), 429)
-            return
-        user = self.app.shadow.person(form.get("user", [""])[0].strip().lower())
-        if not self.app.shadow.verify(user, form.get("password", [""])[0]):
+            return "", "Too many tries. Wait ten minutes.", 429
+        user = self.app.shadow.person(given.strip().lower())
+        if not self.app.shadow.verify(user, password) or user not in self.app.config.users:
             self.app.lockout.record(address)
-            self.send_page(login_page("That user and password don't match."), 403)
-            return
+            return "", "That user and password don't match.", 403
         self.app.lockout.clear(address)
         token = secrets.token_urlsafe(32)
         self.app.store.add_login(token, user)
-        self.redirect("/", f"{COOKIE}={token}; Path=/; Max-Age={LOGIN_SECONDS}; "
-                           "HttpOnly; Secure; SameSite=Lax")
+        return token, "", 200
 
-    def post_form(self, person: str, path: str, form: dict[str, list[str]]) -> None:
-        store = self.app.store
-        if path == "/logout":
-            store.end_login(self.cookie(COOKIE))
-            self.redirect("/", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax")
-        elif path == "/theme":
-            theme = form.get("theme", ["system"])[0]
-            theme = theme if theme in THEMES else "system"
-            self.redirect("/theme", f"{THEME_COOKIE}={theme}; Path=/; Max-Age=31536000; "
-                                 "Secure; SameSite=Lax")
-        elif path == "/start":
-            self.start(person, form)
-        elif path == "/adjust":
-            self.adjust(person, form)
-        elif path == "/weights":
-            self.save_weights(person, form)
-            self.redirect("/weights")
-        elif path == "/gym":
-            self.save_gym(form)
-        elif path == "/heart":
-            self.save_heart(person, form)
-        elif path == "/music" or path.startswith("/music/"):
-            self.post_music(person, path, form)
-        elif path == "/spotify/devices":
-            self.choose_device(person, form)
-        elif path == "/spotify/unlink":
-            self.app.spotify.unlink(person)
-            self.redirect("/spotify")
-        elif path == "/pick":
-            self.pick(person, form)
-        elif path == "/generate" or path.startswith("/generate/"):
-            self.post_generate(person, path, form)
-        elif path in DESCRIBE_PATHS:
-            self.describe(person, path == LATER, form.get("words", [""])[0].strip())
-        elif path.removesuffix("/forget") in DESCRIBE_PATHS:
-            number = form.get("prompt", [""])[0]
-            if number.isdecimal():
-                store.delete_prompt(person, int(number))
-            self.redirect(path.removesuffix("/forget"))
-        elif path == "/workouts" or path.startswith("/workouts/"):
-            self.post_workouts(person, path, form)
-        elif path.startswith("/setup/") and path.removeprefix("/setup/") in pages.STEPS:
-            self.save_setup(person, path.removeprefix("/setup/"), form)
-        elif path.startswith("/history/") and path.endswith("/delete"):
-            number = path.removeprefix("/history/").removesuffix("/delete")
-            if self.own_session(person, number) is None:
-                self.missing()
-                return
-            store.delete_session(person, int(number))
-            self.redirect("/history")
-        else:
-            self.missing()
 
-    def start(self, person: str, form: dict[str, list[str]]) -> None:
-        if self.app.store.active(person) is None:
-            today = dt.date.today()
-            usual = self.app.usual_minutes(person, today)
-            minutes = clamp_minutes(form.get("minutes", [""])[0], usual)
-            plan = self.app.plan(person, minutes, today)
-            self.app.store.start(person, plan, self.app.store.mix_for(person))
-        self.redirect("/session")
+    # The app's API ------------------------------------------------------------
 
-    # Built workouts -----------------------------------------------------------
+    def api_today(self, person: str, setup: dict, query: dict[str, str]) -> None:
+        today = dt.date.today()
+        minutes = clamp_minutes(query.get("minutes", ""), self.app.usual_minutes(person, today))
+        plan, pick, order = self.app.today_plan(person, today, minutes)
+        self.app.store.reckon(person)
+        done = self.app.store.done_since(person, week_start(today))
+        burned = [kcal for row in self.app.store.done_since(person, today)
+                  if (kcal := shown.kcal_of(row)) is not None]
+        self.send_json(app_api.today(
+            plan, pick, order, setup,
+            active=self.app.store.active(person) is not None,
+            counted=sum(row["kind"] != "extra" for row in done),
+            today_kcal=sum(burned) if burned else None,
+        ))
 
-    def own_workout(self, person: str, path: str) -> tuple[dict | None, list[str]]:
-        """Return the workout a path names, if it is this person's, and the rest of the path."""
-        number, *rest = path.removeprefix("/workouts/").split("/")
-        found = self.app.store.workout(person, int(number)) if number.isdecimal() else None
-        return found, rest
-
-    def get_workouts(self, person: str, path: str, query: dict[str, str]) -> None:
-        if path == "/workouts":
-            workouts = self.app.store.workouts(person)
-            self.send_page(workout_pages.workouts_page(person, workouts))
-            return
-        workout, rest = self.own_workout(person, path)
-        if workout is None:
-            self.missing()
-            return
-        to = block_place(query.get("to", ""), workout)
-        at = insert_place(query.get("at", ""), workout)
-        profile = self.app.store.profile(person, LEAST_MINUTES)
-        match rest:
-            case []:
-                plan = self.app.custom(person, workout, dt.date.today())
-                offered = {
-                    key: custom.choices(profile, key) for key in workout_pages.CATEGORIES
-                }
-                said = query.get("said", "")[:160]
-                self.send_page(workout_pages.workout_page(
-                    person, workout, plan, offered, said, self.prompt_saved(person, workout)
-                ))
-            case ["refine"]:
-                saved = self.prompt_saved(person, workout)
-                self.send_page(workout_pages.refine_page(person, workout, "", "", saved))
-            case ["settings"]:
-                mixes = self.app.store.mixes(person)
-                mine = self.app.store.person(person)["reps"]
-                self.send_page(
-                    workout_pages.settings_page(
-                        person, workout, mixes, mine, "sure" in query
-                    )
-                )
-            case ["add"]:
-                categories = [
-                    key
-                    for key in workout_pages.CATEGORIES
-                    if fits(workout, to, key == "cardio") and custom.choices(profile, key)
-                ]
-                page = workout_pages.categories_page(person, workout, categories, to, at)
-                self.send_page(page)
-            case ["add", category] if category in workout_pages.CATEGORIES:
-                keys = custom.choices(profile, category)
-                page = workout_pages.choices_page(person, workout, category, keys, to, at)
-                self.send_page(page)
-            case ["block", place] if block_place(place, workout) is not None:
-                mine = self.app.store.person(person)["reps"]
-                self.send_page(workout_pages.block_page(person, workout, int(place), mine))
-            case ["block", place, "music"] if block_place(place, workout) is not None:
-                found = self.app.spotify.playlists(person)
-                page = workout_pages.block_music_page(
-                    person, workout, int(place), found, "problem" in query
-                )
-                self.send_page(page)
-            case _:
-                self.missing()
-
-    def prompt_saved(self, person: str, workout: dict) -> bool:
-        if not workout["talk"]:
-            return False
-        words = describe.whole_prompt(workout["talk"])
-        return any(each["words"] == words for each in self.app.store.prompts(person))
-
-    def picker(self, person: str) -> str:
-        store, today = self.app.store, dt.date.today()
-        workouts = store.workouts(person)
-        plans = {each["id"]: self.app.custom(person, each, today) for each in workouts}
-        pick = store.picked(person, today)
-        chosen = pick is not None or store.picked_order(person, today) is not None
-        return workout_pages.pick_page(
-            person, workouts, plans, pick["id"] if pick else None, chosen
-        )
-
-    def order_page(self, person: str) -> str:
-        """Return the generator's form, as last asked or as the person's setup suggests."""
-        store, today = self.app.store, dt.date.today()
-        usual = self.app.usual_minutes(person, today)
-        given = {"minutes": usual} | store.person(person)["ordered"]
-        profile = store.profile(person, usual)
-        offered = focuses(profile)
-        order = Order.read(given)
-        if order.focus not in offered:
-            order = replace(order, focus=offered[0])
-        chosen = store.picked(person, today) or store.picked_order(person, today)
-        return workout_pages.generate_page(
-            person, order, offered, machines(profile), profile.reps, chosen is not None
-        )
-
-    def post_generate(self, person: str, path: str, form: dict[str, list[str]]) -> None:
-        store, today = self.app.store, dt.date.today()
-        if path == "/generate":
-            asked = Order.read({key: values[0] for key, values in form.items()})
-            store.pick_generated(person, replace(asked, turn=0).as_dict())
-            self.redirect("/")
-            return
-        picked = store.picked_order(person, today)
-        if picked is None:
-            self.redirect("/generate")
-            return
-        order = Order.read(picked)
-        plan = self.app.generated(person, order, today)
-        if path == "/generate/another":
-            store.pick_generated(person, replace(order, turn=order.turn + 1).as_dict())
-            self.redirect("/")
-        elif path == "/generate/save":
-            self.save_generated(person, plan, order.reps)
-        elif path == "/generate/start":
-            if store.active(person) is None:
-                kind = "core" if "counts" in form else "extra"
-                store.start(person, replace(plan, kind=kind), store.mix_for(person))
-            self.redirect("/session")
-        else:
-            self.missing()
-
-    def weights_form(self, person: str) -> str:
+    def api_change(self, person: str) -> None:
         store, today = self.app.store, dt.date.today()
         profile = store.profile(person, self.app.usual_minutes(person, today))
-        history, groups = store.history(person), []
-        for pattern, label in PATTERNS.items():
-            found = [
-                {
-                    "key": each.key,
-                    "name": each.name,
-                    "loads": profile.gym.loads(each, profile.body_kg),
-                    "now": follow(profile, each, history, today, working_sets(profile))[0].load,
-                    "start": each.start,
-                    "set": each.key in profile.weights,
-                }
-                for each in EXERCISES.values()
-                if each.kind == "load" and each.pattern == pattern and available(profile, each)
-            ]
-            groups += [(label, found)] if found else []
-        return pages.weights_page(person, groups, profile.reps)
+        plan, pick, order = self.app.today_plan(person, today, profile.minutes)
+        if order and order.get("focus") == CLASS:
+            source, chosen = "class", f"class-{order.get('routine')}"
+        elif order:
+            source, chosen = "generated", "made"
+        elif pick:
+            source = "saved" if pick["kept"] else "described"
+            chosen = f"workout-{pick['id']}" if pick["kept"] else "made"
+        else:
+            source, chosen = "coach", "coach"
+        workouts = [(each, self.app.custom(person, each, today))
+                    for each in store.workouts(person)]
+        # Classes are templates, made in Create on the machine chosen: none is saved as such.
+        history = store.history(person)
+        lengths = {key: generate(profile, Order(focus=CLASS, routine=key, minutes=0), history,
+                                 today).minutes for key in classes(profile)}
+        create = app_api.create_choices(offered(profile), machines(profile), classes(profile),
+                                        ORDER_LEAST, ORDER_MOST, lengths)
+        self.send_json(app_api.change(plan, source, chosen, [], workouts, create))
 
-    def adjust_form(self, person: str, query: dict[str, str]) -> str:
-        """Return today's weights and reps, to change before starting."""
+    def api_choose(self, person: str, what: str, sent: dict) -> None:
+        """Choose today's workout from the app: a saved one, a class, one made, or the coach's;
+        or keep what was made (save). With `keep`, one made goes among the saved instead."""
+        if sent.get("keep"):
+            self.keep_new(person, what, sent)
+            return
         store, today = self.app.store, dt.date.today()
-        minutes = clamp_minutes(query.get("minutes", ""), self.app.usual_minutes(person, today))
+        if what in ("pick", "create") and (what == "create" or sent.get("class")):
+            store.pick_generated(person, self.made_order(person, what, sent).as_dict())
+        elif what == "pick":
+            number = sent.get("workout")
+            if number is None:
+                store.pick_workout(person, None)  # the coach's
+            elif store.workout(person, int(number)) is None:
+                raise ValueError("workout")
+            else:
+                store.pick_workout(person, int(number))
+        elif what == "describe":
+            number, problem, said = self.described(person, str(sent.get("words", "")), False)
+            if problem:
+                self.send_json({"error": problem}, 400)
+                return
+            store.pick_workout(person, number)
+            self.send_json({"said": said})
+            return
+        elif what == "another":
+            # Generate again: the same order, a fresh choice (and its extras kept).
+            picked = store.picked_order(person, today)
+            if picked is None or picked.get("focus") == CLASS:
+                self.send_json({"error": "Only a generated workout is made again."}, 409)
+                return
+            made = Order.read(picked)
+            store.pick_generated(person, replace(made, turn=made.turn + 1).as_dict())
+        elif what == "save" and not self.app_save(person, today, str(sent.get("name", ""))):
+            self.send_json({"error": "Nothing made today to keep, or no room for it."}, 409)
+            return
+        self.send_json({})
+
+    def builder_opened(self, person: str, which: str) -> None:
+        """Send a saved workout as the builder's blocks (``new``: none), with what it offers."""
+        store, today = self.app.store, dt.date.today()
+        workout = None if which == "new" else (
+            store.workout(person, int(which)) if which.isdecimal() else None)
+        if which != "new" and workout is None:
+            self.send_json({"error": "no workout"}, 404)
+            return
+        parts = workout["parts"] if workout else []
+        profile = store.profile(person, self.app.usual_minutes(person, today))
+        self.send_json({
+            "id": workout["id"] if workout else None, "name": workout["name"] if workout else "",
+            "blocks": builder.blocks_of(parts),
+            "minutes": self.built_minutes(person, workout, parts) if parts else 0,
+            "offered": builder.offered(profile),
+        })
+
+    def builder_sent(self, person: str, what: str, sent: dict) -> None:
+        """The builder's blocks: how long they take (``minutes``), or kept (``save``)."""
+        store = self.app.store
+        number = sent.get("id")
+        workout = store.workout(person, number) if isinstance(number, int) else None
+        if number is not None and workout is None:
+            self.send_json({"error": "That workout is gone."}, 404)
+            return
+        try:
+            parts = builder.parts_from(sent.get("blocks"), workout["parts"] if workout else [])
+        except (ValueError, KeyError, TypeError) as problem:
+            said = str(problem)
+            self.send_json({"error": said if said.endswith(".") else "That can't be built."}, 400)
+            return
+        if what == "minutes":
+            self.send_json({"minutes": self.built_minutes(person, workout, parts)})
+            return
+        name = " ".join(str(sent.get("name", "")).split())[:shown.NAME_LENGTH]
+        if not name:
+            self.send_json({"error": "Give it a name."}, 400)
+            return
+        if workout is None:
+            if len(store.workouts(person)) >= shown.MOST_WORKOUTS:
+                self.send_json({"error": "You have as many saved workouts as fit. "
+                                         "Delete one first."}, 409)
+                return
+            workout = store.workout(person, store.add_workout(person, name))
+        store.save_workout(person, workout | {"name": name, "parts": parts})
+        if sent.get("today"):
+            store.pick_workout(person, workout["id"])
+        self.send_json({"id": workout["id"]})
+
+    def built_minutes(self, person: str, workout: dict | None, parts: list[dict]) -> int:
+        """Return how long parts take as a saved workout plays them."""
+        shape = workout or {"name": "", "counts": 1, "reps": 0, "circuit": 0}
+        return self.app.custom(person, shape | {"parts": parts}, dt.date.today()).minutes
+
+    def made_order(self, person: str, what: str, sent: dict) -> Order:
+        """The order for a class picked, or a workout created: checked against the person."""
+        if what == "pick":
+            profile = self.app.store.profile(
+                person, self.app.usual_minutes(person, dt.date.today()))
+            given = {"focus": CLASS, "routine": str(sent["class"]),
+                     "minutes": sent.get("minutes", 0), "effort": sent.get("effort", "normal"),
+                     "area": sent.get("area", "full"), "cardio": sent.get("cardio", [])}
+            order = Order.read(given)
+            if order.routine not in classes(profile):
+                raise ValueError("class")
+            return order
+        fields = {key: sent[key] for key in ("focus", "minutes", "effort", "format",
+                                             "machine", "style", "reps") if key in sent}
+        return replace(Order.read(fields), turn=0, seed=secrets.randbelow(1 << 30))
+
+    def keep_new(self, person: str, what: str, sent: dict) -> None:
+        """Make a workout straight into the saved ones (from Workouts), leaving today as it is."""
+        store = self.app.store
+        if len(store.workouts(person)) >= shown.MOST_WORKOUTS:
+            self.send_json({"error": "You have as many saved workouts as fit. Delete one first."},
+                           409)
+            return
+        if what == "describe":
+            number, problem, said = self.described(person, str(sent.get("words", "")), True)
+            if problem:
+                self.send_json({"error": problem}, 400)
+                return
+            self.send_json({"said": said, "workout": number})
+            return
+        if what not in ("pick", "create") or (what == "pick" and not sent.get("class")):
+            raise ValueError("keep")
+        order = self.made_order(person, what, sent)
+        number = self.keep_order(person, order, dt.date.today(), "")
+        self.send_json({"workout": number})
+
+    def keep_order(self, person: str, made: Order, today: dt.date, called: str) -> int:
+        """Save what an order makes among the workouts, by the name given or its own."""
+        store = self.app.store
+        plan = self.app.generated(person, made, today)
+        name = " ".join((called or plan.title).split())[:shown.NAME_LENGTH]
+        number = store.add_workout(person, name)
+        parts = as_parts(plan, custom.MOST_BLOCKS)
+        kept = {"parts": parts, "reps": made.reps, "circuit": int(made.format == "timed")}
+        store.save_workout(person, store.workout(person, number) | kept)
+        return number
+
+    def app_save(self, person: str, today: dt.date, called: str = "") -> bool:
+        """Keep today's made workout among the saved ones, by the name given: generated, a
+        class, or described. Also during the workout, and from its finish."""
+        store = self.app.store
+        if len(store.workouts(person)) >= shown.MOST_WORKOUTS:
+            return False
+        called = " ".join(called.split())[:shown.NAME_LENGTH]
+        picked, order = store.picked(person, today), store.picked_order(person, today)
+        if picked and not picked["kept"]:
+            store.keep_workout(person, picked["id"])
+            if called:
+                store.save_workout(person, store.workout(person, picked["id"]) | {"name": called})
+            return True
+        if not order:
+            return False
+        made = Order.read(order)
+        plan_title = self.app.generated(person, made, today).title
+        number = self.keep_order(
+            person, made, today, called or f"{plan_title} {today:%-d %b}"[:shown.NAME_LENGTH])
+        store.pick_workout(person, number)
+        return True
+
+    def api_setup(self, person: str, sent: dict) -> None:
+        """A new person's first settings: goals, equipment, time, days, experience; ready."""
+        store = self.app.store
+        setup = store.person(person)
+        form = app_api.as_form("coach", sent)
+        fields: dict[str, object] = {}
+        problems = []
+        for step in shown.FIRST_STEPS:
+            found, problem = read_setup(step, form, setup)
+            fields |= found
+            if problem:
+                problems.append(problem)
+        if problems:
+            self.send_json({"error": " ".join(problems)}, 400)
+            return
+        store.save_person(person, **fields, ready=1)
+        self.send_json(app_api.settings(store.person(person), 0))
+
+    def api_save_settings(self, person: str, area: str, sent: dict) -> None:
+        """Save an area's settings from the app: all, or none if any is wrong."""
+        store = self.app.store
+        setup = store.person(person)
+        form = app_api.as_form(area, sent)
+        fields: dict[str, object] = {}
+        problems = []
+        for step in app_api.AREAS[area]:
+            found, problem = read_setup(step, form, setup)
+            fields |= found
+            if problem:
+                problems.append(problem)
+        if problems:
+            self.send_json({"error": " ".join(problems)}, 400)
+            return
+        store.save_person(person, **fields)
+        self.send_json(app_api.settings(store.person(person), store.top_bpm(person)))
+
+    def api_start(self, person: str, sent: dict) -> None:
+        """Start what Today shows, for each kind of plan."""
+        store, today = self.app.store, dt.date.today()
+        if store.active(person) is None:
+            minutes = clamp_minutes(str(sent.get("minutes", "")),
+                                    self.app.usual_minutes(person, today))
+            plan, pick, order = self.app.today_plan(person, today, minutes)
+            view = str(sent.get("view", ""))
+            view = view if view in TODAY_VIEWS else ""
+            style = str(sent.get("style", ""))
+            if style in shown.STYLES:  # chosen on Today: played so, and the usual from now
+                store.save_person(person, style=style)
+                view = "timed" if style == "timed" else "list"
+            counts = bool(sent.get("counts", True))
+            if pick:
+                pick["counts"] = int(counts)
+                store.save_workout(person, pick)
+                plan = self.app.custom(person, pick, today)
+                store.start(person, plan, store.mix_for(person, pick), view)
+            else:
+                if order:
+                    plan = replace(plan, kind="core" if counts else "extra")
+                store.start(person, plan, store.mix_for(person), view)
+        self.send_session(person)
+
+
+    # Saved workouts -----------------------------------------------------------
+
+
+    def addable(self, person: str) -> set[str]:
+        profile = self.app.store.profile(person, LEAST_MINUTES)
+        return {key for kind in shown.MOVEMENTS for key in custom.choices(profile, kind)
+                if kind != "cardio"}
+
+
+    def adjust_offered(self, person: str, asked: str) -> dict:
+        """Return what Adjust offers: each lift's weight now and its choices, and the reps."""
+        store, today = self.app.store, dt.date.today()
+        minutes = clamp_minutes(asked, self.app.usual_minutes(person, today))
         plan, pick, order = self.app.today_plan(person, today, minutes)
         profile = store.profile(person, minutes)
         lifts = {}  # once each, though a plan may have one twice
@@ -861,15 +970,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "key": exercise.key, "name": exercise.name, "now": item.sets[0][0],
                     "loads": profile.gym.loads(exercise, profile.body_kg),
                 }
+        coachs = f"Coach's choice ({app_api.coach_reps(list(profile.goals))})"
         if pick or order:
             reps = pick["reps"] if pick else Order.read(order).reps
-            usual = ui.usual_reps(0, profile.reps)
+            usual = f"{profile.reps} (my usual)" if profile.reps else coachs
         else:
-            reps, usual = profile.reps, "Coach's choice"
+            reps, usual = profile.reps, coachs
         whose = "this workout's" if pick or order else "your usual, from now on"
-        return pages.adjust_page(person, minutes, list(lifts.values()), reps, usual, whose)
+        return {"minutes": minutes, "lifts": list(lifts.values()), "reps": reps, "usual": usual,
+                "whose": whose, "choices": sorted({*REPS, reps} - {0})}
 
-    def adjust(self, person: str, form: dict[str, list[str]]) -> None:
+
+    def adjusted(self, person: str, form: dict[str, list[str]]) -> None:
         """Keep the weights changed for next time too, and the reps where they belong."""
         store, today = self.app.store, dt.date.today()
         usual = self.app.usual_minutes(person, today)
@@ -891,42 +1003,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
             load = next((each for each in offered if f"{each:g}" == values[0]), None)
             was = form.get(f"was-{exercise.key}", [""])[0]
             if load is not None and values[0] != was:
-                store.set_weight(person, exercise.key, load, reps or profile.reps)
-        self.redirect(f"/?minutes={minutes}")
+                usual = reps or profile.reps
+                asked = routines.asked_reps(pick["parts"], exercise.key, usual) if pick else usual
+                store.set_weight(person, exercise.key, load, asked)
 
-    def save_weights(self, person: str, form: dict[str, list[str]]) -> None:
-        """Keep the weights that were changed on the page, and only those."""
-        profile = self.app.store.profile(person, 45)
-        for key, exercise in EXERCISES.items():
-            given, was = form.get(key, [""])[0], form.get(f"was-{key}", [""])[0]
-            if given == was or exercise.kind != "load":
-                continue
-            offered = profile.gym.loads(exercise, profile.body_kg)
-            load = next((each for each in (0, *offered) if f"{each:g}" == given), None)
-            if load is not None:
-                self.app.store.set_weight(person, key, load, profile.reps)
 
-    def describe_form(
-        self, person: str, later: bool, words: str = "", problem: str = ""
-    ) -> str:
-        store, today = self.app.store, dt.date.today()
-        chosen = store.picked(person, today) or store.picked_order(person, today)
-        prompts = store.prompts(person)
-        return workout_pages.describe_page(
-            person, words, problem, chosen is not None, prompts, later
-        )
-
-    def describe(self, person: str, later: bool, words: str) -> None:
-        """Make a saved workout of a description, read here if it is plain, else by Claude."""
+    def described(self, person: str, words: str, kept: bool) -> tuple[int, str, str]:
+        """Return a workout made of a description (its number), what went wrong ('' if
+        nothing) and what was said of it."""
         app = self.app
         words = words[:describe.MOST_WORDS]
         profile = app.store.profile(person, app.usual_minutes(person, dt.date.today()))
         blocks, name, said = shorthand.parse(words), "", ""
         problem = "" if words else "Say what you want first."
+        parts: list[dict] = []
         if blocks is None and not problem:
             answer = app.ask_claude(person, profile, words)
             problem = str(answer.get("error", ""))
-            blocks = describe.blocks_from(answer, profile) if not problem else []
+            parts = describe.parts_from(answer, profile) if not problem else []
+            blocks = [] if parts else describe.blocks_from(answer, profile) if not problem else []
             name, said = str(answer.get("name", "")), str(answer.get("note", ""))[:160]
         elif blocks:
             blocks = [each for each in blocks if any(
@@ -934,189 +1029,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         blocks = describe.in_fives(describe.ease(blocks or [], words, profile), words)
         blocks, eased = describe.reasonable(blocks, profile)
         said = " ".join(part for part in (said, eased) if part)
-        if not problem and not blocks:
+        if not problem and not blocks and not parts:
             problem = "Nothing in that fits your equipment."
-        # In Simple, one described on Today is for now, and saved only if they ask.
-        kept = later or app.store.person(person)["style"] != "simple"
-        if not problem and kept and len(app.store.workouts(person)) >= workout_pages.MOST_WORKOUTS:
+        if not problem and kept and len(app.store.workouts(person)) >= shown.MOST_WORKOUTS:
             problem = "You have as many saved workouts as fit. Delete one first."
         if problem:
-            self.send_page(self.describe_form(person, later, words, problem), 400)
-            return
-        name = " ".join((name or words).split())[:workout_pages.NAME_LENGTH].strip() or "Workout"
+            return 0, problem, said
+        name = " ".join((name or words).split())[:shown.NAME_LENGTH].strip() or "Workout"
         number = app.store.add_workout(person, name, kept)
-        app.store.save_workout(person, app.store.workout(person, number) | {"blocks": blocks})
+        app.store.save_workout(person, app.store.workout(person, number)
+                               | {"parts": parts or custom.as_parts(blocks)})
         app.store.save_talk(person, number, [{"you": words, "note": said}])
-        if not kept:
-            app.store.pick_workout(person, number)
-            self.redirect("/")
-            return
-        tail = f"?said={urllib.parse.quote(said)}" if said else ""
-        self.redirect(f"/workouts/{number}{tail}")
+        return number, "", said
 
-    def refine(self, person: str, workout: dict, words: str) -> str:
-        """Have Claude change a workout as asked; return what went wrong, or ''."""
-        app = self.app
-        words = words[:describe.MOST_WORDS]
-        if not words:
-            return "Say what to change first."
-        profile = app.store.profile(person, app.usual_minutes(person, dt.date.today()))
-        answer = app.ask_claude(person, profile, words, workout)
-        if answer.get("error"):
-            return str(answer["error"])
-        blocks = describe.ease(describe.blocks_from(answer, profile), words, profile)
-        asked = " ".join([words, *(each["you"] for each in workout["talk"])])
-        blocks, eased = describe.reasonable(describe.in_fives(blocks, asked), profile)
-        if not blocks:
-            return "Nothing was left of it. Try other words."
-        blocks = describe.keep_music(blocks, workout["blocks"])
-        said = " ".join(part for part in (str(answer.get("note", ""))[:160], eased) if part)
-        said = said or "Done."
-        talk = [*workout["talk"], {"you": words, "note": said}][-MOST_TALK:]
-        app.store.refine_workout(person, workout, blocks, talk)
-        return ""
-
-    def post_refine(self, person: str, workout: dict, form: dict[str, list[str]]) -> None:
-        store, here = self.app.store, f"/workouts/{workout['id']}/refine"
-        if "undo" in form:
-            store.undo_refine(person, workout)
-            self.redirect(here)
-            return
-        words = form.get("words", [""])[0].strip()
-        problem = self.refine(person, workout, words)
-        if problem:
-            self.send_page(
-                workout_pages.refine_page(person, workout, words, problem, False), 400
-            )
-            return
-        self.redirect(here)
-
-    def save_prompt(self, person: str, workout: dict) -> None:
-        store = self.app.store
-        if workout["talk"] and len(store.prompts(person)) < MOST_PROMPTS:
-            store.save_prompt(person, describe.whole_prompt(workout["talk"]))
-        self.redirect(f"/workouts/{workout['id']}")
-
-    def save_generated(self, person: str, plan: Session, reps: int) -> None:
-        """Keep a generated workout among the saved ones, and open it there."""
-        store = self.app.store
-        if len(store.workouts(person)) >= workout_pages.MOST_WORKOUTS:
-            self.redirect("/workouts")
-            return
-        name = f"{plan.title} {dt.date.today():%-d %b}"[:workout_pages.NAME_LENGTH]
-        number = store.add_workout(person, name)
-        blocks = as_blocks(plan, custom.MOST_BLOCKS)
-        made = {"blocks": blocks, "reps": reps}
-        store.save_workout(person, store.workout(person, number) | made)
-        self.redirect(f"/workouts/{number}")
-
-    def pick(self, person: str, form: dict[str, list[str]]) -> None:
-        """Make a saved workout today's plan, or (with none given) go back to the coach's."""
-        given = form.get("workout", [""])[0]
-        if not given:
-            self.app.store.pick_workout(person, None)
-        elif given.isdecimal() and self.app.store.workout(person, int(given)):
-            self.app.store.pick_workout(person, int(given))
-        self.redirect("/")
-
-    def post_workouts(self, person: str, path: str, form: dict[str, list[str]]) -> None:
-        store = self.app.store
-        name = " ".join(form.get("name", [""])[0].split())[:workout_pages.NAME_LENGTH]
-        if path == "/workouts":
-            if name and len(store.workouts(person)) < workout_pages.MOST_WORKOUTS:
-                self.redirect(f"/workouts/{store.add_workout(person, name)}")
-            else:
-                self.redirect("/workouts")
-            return
-        workout, rest = self.own_workout(person, path)
-        if workout is None:
-            self.missing()
-            return
-        base = f"/workouts/{workout['id']}"
-        match rest:
-            case ["start"]:
-                self.start_workout(person, workout, "counts" in form)
-            case ["settings"]:
-                workout["name"] = name or workout["name"]
-                music = form.get("mix", [""])[0]
-                mine = {"", "off"} | {str(each["id"]) for each in store.mixes(person)}
-                workout["mix"] = music if music in mine else ""
-                workout["reps"] = read_reps(form)
-                store.save_workout(person, workout)
-                self.redirect(base)
-            case ["refine"]:
-                self.post_refine(person, workout, form)
-            case ["prompt"]:
-                self.save_prompt(person, workout)
-            case ["keep"]:
-                if len(store.workouts(person)) < workout_pages.MOST_WORKOUTS:
-                    store.keep_workout(person, workout["id"])
-                self.redirect("/" if workout["kept"] else base)
-            case ["delete"]:
-                store.delete_workout(person, workout["id"])
-                self.redirect("/workouts")
-            case ["add"]:
-                place = add_block(workout, form)
-                store.save_workout(person, workout)
-                self.redirect(base if place is None else f"{base}/block/{place}")
-            case ["block", number] if block_place(number, workout) is not None:
-                place = change_block(workout, int(number), form)
-                profile = store.profile(person, 45)
-                workout["blocks"], said = describe.reasonable(workout["blocks"], profile)
-                store.save_workout(person, workout)
-                tail = f"?said={urllib.parse.quote(said)}" if said else ""
-                self.redirect(f"{base}{tail}" if place is None else f"{base}/block/{place}")
-            case ["block", number, "music"] if block_place(number, workout) is not None:
-                problem = self.tag_block(person, workout, int(number), form)
-                here = f"{base}/block/{number}/music?problem=1"
-                self.redirect(here if problem else base)
-            case _:
-                self.missing()
-
-    def tag_block(
-        self, person: str, workout: dict, place: int, form: dict[str, list[str]]
-    ) -> bool:
-        """Put a playlist on a block (or more); return whether that failed."""
-        scope = form.get("scope", ["one"])[0]
-        scope = scope if scope in custom.SCOPES else "one"
-        music = None
-        if "clear" not in form:
-            found, problem = self.offered(person, form)
-            wanted = form.get("add", [""])[0]
-            music = next((each for each in found if each["uri"] == wanted), None)
-            if problem or music is None:
-                return True
-        custom.tag(workout["blocks"], place, music, scope)
-        self.app.store.save_workout(person, workout)
-        return False
-
-    def arrange(self, person: str, number: str, sent: dict) -> None:
-        """Keep a workout's blocks as dragged, and send back how they now look."""
-        store = self.app.store
-        workout = store.workout(person, int(number)) if number.isdecimal() else None
-        if workout is None:
-            self.send_json({"error": "no workout"}, 404)
-            return
-        workout["blocks"] = custom.clean_blocks(sent["blocks"])
-        store.save_workout(person, workout)
-        plan = self.app.custom(person, workout, dt.date.today())
-        self.send_json({
-            "blocks": workout["blocks"],
-            "flow": workout_pages.flow(workout, plan),
-            "saved": workout_pages.saved_words(plan, workout["reps"]),
-        })
-
-    def start_workout(self, person: str, workout: dict, counts: bool) -> None:
-        store = self.app.store
-        workout["counts"] = int(counts)
-        store.save_workout(person, workout)
-        plan = self.app.custom(person, workout, dt.date.today())
-        if not plan.items:
-            self.redirect(f"/workouts/{workout['id']}")
-            return
-        if store.active(person) is None:
-            store.start(person, plan, store.mix_for(person, workout))
-        self.redirect("/session")
 
     # Music --------------------------------------------------------------------
 
@@ -1125,36 +1050,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
         found = self.app.store.mix(person, int(number)) if number.isdecimal() else None
         return found, rest
 
-    def get_music(
-        self, person: str, setup: dict, path: str, query: dict[str, str]
-    ) -> None:
-        store = self.app.store
-        if path == "/music":
-            linked = bool(store.spotify_token(person))
-            usual = setup["mix"] if store.mix(person, setup["mix"]) else None
-            self.send_page(
-                music_pages.mixes_page(
-                    person, store.mixes(person), usual, linked, query.get("note", "")[:60]
-                )
-            )
-            return
-        mix, rest = self.own_mix(person, path)
-        if mix is None:
-            self.missing()
-            return
-        match rest:
-            case []:
-                self.send_page(music_pages.mix_page(person, mix))
-            case ["settings"]:
-                self.send_page(music_pages.mix_settings_page(person, mix, "sure" in query))
-            case [stage] if stage in stages.STAGES:
-                page = music_pages.stage_page(person, mix, stage, "problem" in query)
-                self.send_page(page)
-            case [stage, "add"] if stage in stages.STAGES:
-                found = self.app.spotify.playlists(person)
-                self.send_page(music_pages.playlists_page(person, mix, stage, found))
-            case _:
-                self.missing()
 
     def offered(
         self, person: str, form: dict[str, list[str]]
@@ -1168,76 +1063,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         form["add"] = [found["uri"]]
         return [found], False
 
-    def post_music(self, person: str, path: str, form: dict[str, list[str]]) -> None:
-        store = self.app.store
-        name = " ".join(form.get("name", [""])[0].split())[:workout_pages.NAME_LENGTH]
-        if path == "/music":
-            if name and len(store.mixes(person)) < music_pages.MOST_MIXES:
-                self.redirect(f"/music/{store.add_mix(person, name)}")
-            else:
-                self.redirect("/music")
-            return
-        if path == "/music/usual":
-            given = form.get("mix", [""])[0]
-            number = int(given) if given.isdecimal() else None
-            note = self.app.use_mix(person, number) if number or not given else ""
-            self.redirect("/music" + (f"?note={urllib.parse.quote(note)}" if note else ""))
-            return
-        mix, rest = self.own_mix(person, path)
-        if mix is None:
-            self.missing()
-            return
-        base = f"/music/{mix['id']}"
-        match rest:
-            case ["settings"]:
-                mix["name"] = name or mix["name"]
-                store.save_mix(person, mix)
-                self.redirect(base)
-            case ["delete"]:
-                store.delete_mix(person, mix["id"])
-                self.redirect("/music")
-            case [stage] if stage in stages.STAGES:
-                playlists, problem = self.offered(person, form)
-                change_stage(mix, stage, form, playlists)
-                store.save_mix(person, mix)
-                self.redirect(f"{base}/{stage}" + ("?problem=1" if problem else ""))
-            case _:
-                self.missing()
 
     # Heart rate ---------------------------------------------------------------
 
-    def heart_setup(self, person: str, setup: dict, query: dict[str, str]) -> None:
-        """Show what is nearby, redrawn every few seconds while looking goes on."""
-        heart = self.app.heart
-        if "scan" in query:
-            heart.scan()
-        looking = heart.scanning()
-        text = workout_pages.heart_page(person, setup["heart_name"], heart.nearby(), looking)
-        if looking:
-            self.send_page(text, headers={"Refresh": f"{SCAN_REFRESH_SECONDS}; url=/heart"})
-        else:
-            self.send_page(text)
 
-    def save_heart(self, person: str, form: dict[str, list[str]]) -> None:
-        if "forget" in form:
-            self.app.store.save_person(person, heart_name="", heart_address="")
-        address, _, name = form.get("source", [""])[0].partition(" ")
-        if (name, address) in self.app.heart.nearby():
-            self.app.store.save_person(person, heart_name=name, heart_address=address)
-        self.redirect("/me" if "source" in form else "/heart")
-
-    def device_list(self, person: str) -> str:
-        devices, problem = [], ""
-        try:
-            devices = self.app.spotify.devices(person)
-        except RefusedError:
-            problem = "Link again so reps may see your devices."
-        except (FailedError, UnlinkedError):
-            problem = "Spotify didn't answer. Try again, or link again."
-        speaker = self.app.store.person(person)["speaker"]
-        return workout_pages.devices_page(person, speaker, devices, problem)
-
-    def choose_device(self, person: str, form: dict[str, list[str]]) -> None:
+    def choose_device(self, person: str, form: dict[str, list[str]], answer: bool = False) -> None:
         name = form.get("device", [""])[0]
         try:
             known = {each["name"] for each in self.app.spotify.devices(person)}
@@ -1245,7 +1075,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             known = set()
         if not name or name in known:
             self.app.use_speaker(person, name)
-        self.redirect("/spotify/devices")
+        if answer:  # the app's
+            self.send_json({"chosen": self.app.store.person(person)["speaker"]})
+        else:
+            self.redirect("/spotify/devices")
 
     def get_spotify(self, person: str, path: str, query: dict[str, str]) -> None:
         spotify = self.app.spotify
@@ -1255,15 +1088,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             worked = spotify.linked(person, query.get("state", ""), query.get("code", ""))
             if worked:
                 self.app.store.mark_spotify_linked(person)
-            self.redirect("/spotify" if worked else "/spotify?failed=1")
-        elif path == "/spotify/devices":
-            self.send_page(self.device_list(person))
-        elif path == "/spotify":
-            note = "That didn't link. Try again." if "failed" in query else ""
-            linked = self.app.store.spotify_linked(person)
-            ready = bool(spotify.client_id)
-            speaker = self.app.store.person(person)["speaker"]
-            self.send_page(workout_pages.spotify_page(person, ready, linked, speaker, note))
+            if worked:  # straight back: the app's web view takes "/" as home (its Music page)
+                self.redirect("/")
+            else:
+                self.notice("That didn't link. Try again.", back=True)
         else:
             self.missing()
 
@@ -1296,7 +1124,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except (AttributeError, KeyError, TypeError, ValueError):
             self.send_json({"error": "bad request"}, 400)
 
-    def take_reading(self, person: str, bpm: int) -> None:
+    def take_reading(self, person: str, bpm: int, say_active: bool = False) -> None:
+        """Keep a reading, from the receiver or from the app (which reads the phone's own)."""
         app = self.app
         if person not in app.config.users or not LEAST_BPM <= bpm <= MOST_BPM:
             raise ValueError("reading")
@@ -1304,51 +1133,159 @@ class Handler(http.server.BaseHTTPRequestHandler):
         active = app.store.active(person)
         if active:
             app.store.keep_heart(active["id"], bpm)
-        self.send_json({})
+        if not say_active:
+            self.send_json({})
+            return
+        kcal = kcal_so_far(app.store.person(person), app.store.heart_readings(active["id"])
+                           ) if active else None
+        self.send_json({"active": active is not None, "kcal": kcal})
 
-    def save_gym(self, form: dict[str, list[str]]) -> None:
-        try:
-            limit = float(form.get("step_limit_lb", [""])[0])
-        except ValueError:
-            limit = 0
-        if 50 <= limit <= 1500:
-            confirmed = "step_confirmed" in form
-            self.app.store.save_gym(step_limit_lb=limit, step_confirmed=confirmed)
-        self.redirect("/gym")
-
-    def save_setup(self, person: str, step: str, form: dict[str, list[str]]) -> None:
+    def api_mixes(self, person: str, rest: str, sent: dict) -> None:
+        """Make, rename or delete a mix, or change a stage's playlists."""
         store = self.app.store
-        setup = store.person(person)
-        fields, error = read_setup(step, form, setup)
-        if error:
-            self.send_page(pages.setup_page(person, step, setup | fields, error), 400)
+        name = " ".join(str(sent.get("name", "")).split())[:shown.NAME_LENGTH]
+        if not rest:
+            if not name or len(store.mixes(person)) >= shown.MOST_MIXES:
+                self.send_json({"error": "Give it a name; at most "
+                                         f"{shown.MOST_MIXES} mixes."}, 400)
+                return
+            self.send_json({"id": store.add_mix(person, name)})
             return
-        store.save_person(person, **fields)
-        if setup["ready"]:
-            self.redirect("/me")
+        mix, more = self.own_mix(person, "/music/" + rest)
+        if mix is None:
+            self.send_json({"error": "no such mix"}, 404)
             return
-        place = pages.FIRST_STEPS.index(step) + 1 if step in pages.FIRST_STEPS else 0
-        if place < len(pages.FIRST_STEPS):
-            self.redirect(f"/setup/{pages.FIRST_STEPS[place]}")
-        else:
-            store.save_person(person, ready=1)
-            self.redirect("/")
+        match more:
+            case []:
+                mix["name"] = name or mix["name"]
+                store.save_mix(person, mix)
+            case ["delete"]:
+                store.delete_mix(person, mix["id"])
+                self.send_json({})
+                return
+            case [stage] if stage in stages.STAGES:
+                form = {key: [str(sent[key])] for key in ("add", "drop", "link") if sent.get(key)}
+                playlists, problem = self.offered(person, form)
+                if problem:
+                    self.send_json({"error": "Spotify didn't open that. Copy the playlist's own "
+                                             "link."}, 400)
+                    return
+                change_stage(mix, stage, form, playlists)
+                store.save_mix(person, mix)
+            case _:
+                self.send_json({"error": "unknown"}, 404)
+                return
+        self.send_json(app_api.mix_shown(store.mix(person, mix["id"])))
+
 
     def post_api(self, path: str, data: bytes) -> None:
         store = self.app.store
-        person = store.login_person(self.cookie(COOKIE))
-        if person is None or person not in self.app.config.users:
+        try:
+            sent = json.loads(data or b"{}")
+            if not isinstance(sent, dict):
+                raise TypeError("an object")
+        except (TypeError, ValueError) as problem:
+            self.send_json({"error": f"bad request: {problem}"}, 400)
+            return
+        if path == "/api/login":
+            token, problem, status = self.sign_in(str(sent.get("user", "")),
+                                                  str(sent.get("password", "")))
+            person = store.login_person(token) if token else None
+            self.send_json({"token": token, "person": person} if token else {"error": problem},
+                           status)
+            return
+        person = self.signed_in()
+        if person is None:
             self.send_json({"error": "signed out"}, 401)
             return
+        if path == "/api/setup":  # a new person's first settings, from the app
+            self.api_setup(person, sent)
+            return
+        if not store.person(person)["ready"]:
+            self.send_json({"error": "set up first", "setup": True}, 409)
+            return
         try:
-            sent = json.loads(data)
+            if path == "/api/logout":
+                store.end_login(self.bearer() or self.cookie(COOKIE))
+                self.send_json({})
+                return
+            if path == "/api/start":
+                self.api_start(person, sent)
+                return
+            if path.startswith("/api/history/") and path.endswith("/delete"):
+                found = self.own_session(person, path.split("/")[3])
+                if found is None:
+                    self.send_json({"error": "no such workout"}, 404)
+                else:
+                    store.delete_session(person, found["id"])
+                    self.send_json({})
+                return
+            if path == "/api/add":
+                # One more for today's generated workout, as Today's "Add an exercise".
+                picked = store.picked_order(person, dt.date.today())
+                key = str(sent.get("key", ""))
+                generated = picked is not None and picked.get("focus") != CLASS
+                if not generated or key not in self.addable(person):
+                    self.send_json({"error": "Only a generated workout takes one more."}, 409)
+                    return
+                order = Order.read(picked)
+                store.pick_generated(person, replace(order, extra=(*order.extra, key)).as_dict())
+                self.send_json({})
+                return
+            if path == "/api/spotify/unlink":
+                self.app.spotify.unlink(person)
+                self.send_json({})
+                return
+            if path.startswith("/api/mixes"):
+                self.api_mixes(person, path.removeprefix("/api/mixes").strip("/"), sent)
+                return
+            if path == "/api/devices":
+                self.choose_device(person, {"device": [str(sent.get("device", ""))]}, answer=True)
+                return
+            if path == "/api/adjust":
+                # Each changed lift's load-<key>, with was-<key> beside it.
+                form = {"minutes": [str(sent.get("minutes", ""))],
+                        "reps": [str(sent.get("reps", 0))]}
+                for key, load in dict(sent.get("loads", {})).items():
+                    form[f"load-{key}"] = [f"{float(load):g}"]
+                    form[f"was-{key}"] = [""]
+                self.adjusted(person, form)
+                self.send_json({})
+                return
+            if path.startswith("/api/saved/") and path.endswith(("/delete", "/rename")):
+                number = path.split("/")[3]
+                found = store.workout(person, int(number)) if number.isdecimal() else None
+                name = " ".join(str(sent.get("name", "")).split())[:shown.NAME_LENGTH]
+                if found is None:
+                    self.send_json({"error": "no such workout"}, 404)
+                elif path.endswith("/delete"):
+                    store.delete_workout(person, found["id"])
+                    self.send_json({})
+                elif not name:
+                    self.send_json({"error": "Give it a name."}, 400)
+                else:
+                    store.rename_workout(person, found["id"], name)
+                    self.send_json({"name": name})
+                return
+            if path in ("/api/pick", "/api/create", "/api/describe", "/api/save",
+                        "/api/another"):
+                self.api_choose(person, path.removeprefix("/api/"), sent)
+                return
+            if path.removeprefix("/api/settings/") in app_api.AREAS:
+                self.api_save_settings(person, path.removeprefix("/api/settings/"), sent)
+                return
+            if path == "/api/heart":
+                # The app says whether to go on: its readings are wanted while a workout is.
+                self.take_reading(person, int(sent["bpm"]), say_active=True)
+                return
             if path == "/api/music":
                 note = self.app.control_music(person, str(sent["action"]), sent.get("mix"))
                 state = self.app.music(person)
-                self.send_json(state | {"note": note or state["note"]})
+                note = note or state["note"]
+                self.send_json(state | {"note": note, "unseen": is_unseen(note)})
                 return
-            if path.startswith("/api/workouts/"):
-                self.arrange(person, path.removeprefix("/api/workouts/"), sent)
+            if path in ("/api/builder/minutes", "/api/builder/save"):
+                self.builder_sent(person, path.removeprefix("/api/builder/"), sent)
                 return
             session = store.session(person, int(sent["session"]))
             if session is None:
@@ -1356,13 +1293,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif path == "/api/events":
                 for event in sent["events"]:
                     check_event(event, json.loads(session["plan"]))
-                    store.apply_event(person, session["id"], event)
+                    new = store.apply_event(person, session["id"], event)
+                    if new and event["type"] in ("pause", "resume", "finish"):
+                        self.app.workout_moved(person, event["type"], event.get("at"))
                 self.send_json({"kept": [event["cid"] for event in sent["events"]]})
             elif path == "/api/swap":
                 self.swap(person, session, str(sent["item"]))
             elif path == "/api/discard":
                 if session["ended"] is None:
                     store.discard_active(person)
+                    self.app.workout_moved(person, "discard")
                 self.send_json({})
             else:
                 self.send_json({"error": "unknown"}, 404)
@@ -1390,89 +1330,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_session(person)
 
 
-def block_place(text: str, workout: dict) -> int | None:
-    if text.isdecimal() and int(text) < len(workout["blocks"]):
-        return int(text)
-    return None
-
-
-def insert_place(text: str, workout: dict) -> int | None:
-    if text.isdecimal() and int(text) <= len(workout["blocks"]):
-        return int(text)
-    return None
-
-
-def fits(workout: dict, to: int | None, cardio: bool) -> bool:
-    """Return whether cardio, or an exercise, may join block ``to`` (a new block takes either)."""
-    return to is None or custom.is_cardio(workout["blocks"][to]) == cardio
-
-
-def add_block(workout: dict, form: dict[str, list[str]]) -> int | None:
-    """Add an exercise as a new block, or as a choice in block ``to``; return its place."""
-    key = form.get("key", [""])[0]
-    if key not in EXERCISES and key not in custom.CARDIO:
-        return None
-    blocks = workout["blocks"]
-    to = block_place(form.get("to", [""])[0], workout)
-    if to is not None:
-        options = blocks[to]["options"]
-        room = len(options) < custom.MOST_OPTIONS
-        if room and key not in options and fits(workout, to, key in custom.CARDIO):
-            options.append(key)
-        return to
-    if len(blocks) >= custom.MOST_BLOCKS:
-        return None
-    at = insert_place(form.get("at", [""])[0], workout)
-    at = len(blocks) if at is None else at
-    blocks.insert(at, custom.new_block(key))
-    return at
-
-
-def change_block(workout: dict, place: int, form: dict[str, list[str]]) -> int | None:
-    """Apply a block's form; return the block to show next, or None for the workout."""
-    blocks = workout["blocks"]
-    block = blocks[place]
-    if "sets" in block and "reps" in form:
-        block["reps"] = read_reps(form)
-    for field, most in (("minutes", custom.MOST_MINUTES), ("sets", custom.MOST_SETS)):
-        given = form.get(field, [""])[0]
-        if field in block and given.isdecimal():
-            block[field] = max(1, min(most, int(given)))
-    style = form.get("style", [""])[0]
-    if "minutes" in block and style in STYLES:
-        block["style"] = style
-    level = form.get("level", [""])[0]
-    if "minutes" in block and level.isdecimal() and int(level) <= len(LEVELS):
-        block["level"] = int(level)
-    if "minutes" in block:
-        for field in ("watts", "speed", "incline"):
-            if field in form:
-                block[field] = read_pace(field, form[field][0])
-    if "remove" in form:
-        del blocks[place]
-        return None
-    if "drop" in form:
-        key = form["drop"][0]
-        if key in block["options"] and len(block["options"]) > 1:
-            block["options"].remove(key)
-        return place
-    step = {"up": -1, "down": 1}.get(form.get("move", [""])[0], 0)
-    if step and 0 <= place + step < len(blocks):
-        blocks[place], blocks[place + step] = blocks[place + step], blocks[place]
-        return place + step
-    return None
-
-
 def read_reps(form: dict[str, list[str]]) -> int:
     given = form.get("reps", [""])[0]
     return custom.clamp_reps(int(given)) if given.isdecimal() else 0
-
-
-def read_pace(field: str, text: str) -> float:
-    try:
-        return pace.clean({field: float(text)})[field]
-    except ValueError:
-        return 0
 
 
 def change_stage(
@@ -1485,7 +1345,7 @@ def change_stage(
         return
     wanted = form.get("add", [""])[0]
     found = next((each for each in playlists if each["uri"] == wanted), None)
-    room = len(chosen) < music_pages.MOST_CHOICES
+    room = len(chosen) < shown.MOST_CHOICES
     if found and room and found not in chosen:
         chosen.append(found)
 
@@ -1516,6 +1376,11 @@ def check_event(event: dict, plan: dict) -> None:
             raise ValueError("load")
 
 
+LEAST_MAX_HR, MOST_MAX_HR = 120, 230
+MUSIC_FOLLOWS_SECONDS = 60  # a workout's pause older than this leaves the music alone
+RETIRED = "reps is the iPhone app now: open it on your phone. (The web pages are retired.)"
+
+
 def read_setup(
     step: str, form: dict[str, list[str]], setup: dict
 ) -> tuple[dict[str, object], str]:
@@ -1529,7 +1394,12 @@ def read_setup(
             fields["hold"] = int(form["hold"][0] == "1")
         return fields, "" if 1 <= len(goals) <= 2 else "Pick one or two goals."
     if step == "equipment":
-        return {"equipment": [key for key in EQUIPMENT if key in form.get("equipment", [])]}, ""
+        equipment = [key for key in EQUIPMENT if key in form.get("equipment", [])]
+        makes = {key: " ".join(form[f"make-{key}"][0].split())[:MAKE_LENGTH]
+                 for key in equipment if form.get(f"make-{key}", [""])[0].strip()}
+        kept = {key: make for key, make in setup.get("makes", {}).items()
+                if key in equipment and f"make-{key}" not in form}
+        return {"equipment": equipment, "makes": kept | makes}, ""
     if step == "time":
         chosen = {
             str(day): clamp_minutes(form.get(f"day{day}", [""])[0], 0) for day in range(7)
@@ -1546,10 +1416,30 @@ def read_setup(
         return _read_body(form)
     if step == "style":
         style, sounds = form.get("style", [""])[0], form.get("sounds", [""])[0]
+        rest = form.get("rest", [""])[0]
         return {
-            "style": style if style in pages.STYLES else setup["style"],
-            "sounds": sounds if sounds in pages.SOUNDS else setup["sounds"],
+            "awake": int(form.get("awake", [""])[0] != "0"),
+            "style": style if style in shown.STYLES else setup["style"],
+            "sounds": sounds if sounds in shown.SOUNDS else setup["sounds"],
+            "rest": int(rest) if rest.isdecimal() and int(rest) in shown.RESTS else setup["rest"],
         }, ""
+    if step == "intervals":
+        return {"intervals": int(form.get("intervals", [""])[0] != "0")}, ""
+    if step == "warmup":
+        given = form.get("warm_up", [""])[0]
+        known = given.lstrip("-").isdecimal() and int(given) in shown.WARM_UPS
+        return {"warm_up": int(given) if known else setup["warm_up"]}, ""
+    if step == "maxhr":
+        given = form.get("max_hr", [""])[0].strip()
+        if not given:
+            return {"max_hr": 0}, ""
+        if given.isdecimal() and LEAST_MAX_HR <= int(given) <= MOST_MAX_HR:
+            return {"max_hr": int(given)}, ""
+        return {}, f"A max heart rate is {LEAST_MAX_HR} to {MOST_MAX_HR}, or blank."
+    if step == "energy":
+        return _read_energy(form)
+    if step == "libraries":
+        return {"libraries": [key for key in LIBRARIES if key in form.get("libraries", [])]}, ""
     avoid = [key for key in PATTERNS if key in form.get("avoid", [])]
     hurts = [key for key in setup["hurts"] if key in form.get("hurts", [])]
     return {"avoid": avoid, "hurts": hurts}, ""
@@ -1558,7 +1448,7 @@ def read_setup(
 def _read_body(form: dict[str, list[str]]) -> tuple[dict[str, object], str]:
     experience = form.get("experience", ["returning"])[0]
     fields: dict[str, object] = {
-        "experience": experience if experience in pages.EXPERIENCE else "returning"
+        "experience": experience if experience in shown.EXPERIENCE else "returning"
     }
     typed = form.get("body_kg", [""])[0].strip().replace(",", ".")
     if not typed:
@@ -1570,6 +1460,50 @@ def _read_body(form: dict[str, list[str]]) -> tuple[dict[str, object], str]:
     if not 30 <= weight <= 250:
         return fields, "Body weight in kilograms, or leave it empty."
     return fields | {"body_kg": weight}, ""
+
+
+LEAST_LB, MOST_LB = 66, 550
+OLDEST, YOUNGEST = 100, 10  # years
+
+
+def _read_energy(form: dict[str, list[str]]) -> tuple[dict[str, object], str]:
+    """Body weight (typed in pounds, kept in kilograms), year born and sex, for calories: each
+    only if sent, so an app that doesn't know them leaves them be."""
+    fields: dict[str, object] = {}
+    problems = []
+    if "body_lb" in form:
+        typed = form["body_lb"][0].strip().replace(",", ".")
+        try:
+            pounds = float(typed) if typed else None
+        except ValueError:
+            pounds = 0.0
+        if pounds is None:
+            fields["body_kg"] = None
+        elif LEAST_LB <= pounds <= MOST_LB:
+            fields["body_kg"] = round(pounds * KG_PER_LB, 2)
+        else:
+            problems.append(f"Body weight is {LEAST_LB} to {MOST_LB} lb, or blank.")
+    if "born" in form:
+        born = form["born"][0].strip()
+        this_year = dt.date.today().year
+        if not born:
+            fields["born"] = 0
+        elif born.isdecimal() and this_year - OLDEST <= int(born) <= this_year - YOUNGEST:
+            fields["born"] = int(born)
+        else:
+            problems.append(
+                f"Year born is {this_year - OLDEST} to {this_year - YOUNGEST}, or blank.")
+    if "sex" in form:
+        fields["sex"] = form["sex"][0] if form["sex"][0] in energy.SEXES else ""
+    return fields, " ".join(problems)
+
+
+def kcal_so_far(setup: dict, readings: list[tuple[int, int]]) -> int | None:
+    """Return the calories a session's readings come to, or None without what it needs."""
+    if not (setup["body_kg"] and setup["born"] and setup["sex"] in energy.SEXES):
+        return None
+    age = dt.date.today().year - setup["born"]
+    return round(energy.burned(readings, setup["body_kg"], age, setup["sex"]))
 
 
 class Server(http.server.ThreadingHTTPServer):

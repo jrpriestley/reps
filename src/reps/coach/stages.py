@@ -37,8 +37,6 @@ def stage_of(items: list[dict], sets: dict[str, int], states: dict[str, dict]) -
     if now.get("work"):
         return "flatout"
     key = now["key"].split("#")[0]
-    if key == "flow":
-        return "cooldown"
     return "flatout" if key == "circuit" or key.startswith("finisher-") else "steady"
 
 

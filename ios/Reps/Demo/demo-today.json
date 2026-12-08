@@ -1,0 +1,1427 @@
+{
+ "source": "coach",
+ "workout": null,
+ "plan": {
+  "kind": "core",
+  "title": "Core 3 of 3",
+  "minutes": 45,
+  "items": [
+   {
+    "key": "split-squat",
+    "name": "Split squat",
+    "kind": "load",
+    "sets": [
+     [
+      10,
+      6
+     ],
+     [
+      12.5,
+      6
+     ],
+     [
+      15,
+      6
+     ]
+    ],
+    "rest": 90,
+    "per_side": true,
+    "dumbbells": 2,
+    "why": "First time: work up, and stop at about 3 left.",
+    "cue": "Back knee straight down.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "floor-press",
+    "name": "Floor press",
+    "kind": "load",
+    "sets": [
+     [
+      15,
+      6
+     ],
+     [
+      17.5,
+      6
+     ],
+     [
+      20,
+      6
+     ]
+    ],
+    "rest": 90,
+    "per_side": false,
+    "dumbbells": 2,
+    "why": "First time: work up, and stop at about 3 left.",
+    "cue": "Elbows 45 degrees from the body; pause on the floor.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "one-arm-row",
+    "name": "One-arm row",
+    "kind": "load",
+    "sets": [
+     [
+      15,
+      6
+     ],
+     [
+      17.5,
+      6
+     ],
+     [
+      20,
+      6
+     ]
+    ],
+    "rest": 90,
+    "per_side": true,
+    "dumbbells": 1,
+    "why": "First time: work up, and stop at about 3 left.",
+    "cue": "Hand braced on your knee; pull to the hip.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "romanian-deadlift",
+    "name": "Romanian deadlift",
+    "kind": "load",
+    "sets": [
+     [
+      20,
+      6
+     ],
+     [
+      22.5,
+      6
+     ],
+     [
+      25,
+      6
+     ]
+    ],
+    "rest": 90,
+    "per_side": false,
+    "dumbbells": 2,
+    "why": "First time: work up, and stop at about 3 left.",
+    "cue": "Hips back, flat back, soft knees.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "knee-raise",
+    "name": "Knee raise",
+    "kind": "reps",
+    "sets": [
+     [
+      0,
+      8
+     ],
+     [
+      0,
+      8
+     ],
+     [
+      0,
+      8
+     ]
+    ],
+    "rest": 60,
+    "per_side": false,
+    "dumbbells": 0,
+    "why": "A first go.",
+    "cue": "Back against the tower; no swing.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "goblet-squat",
+    "name": "Goblet squat",
+    "kind": "load",
+    "sets": [
+     [
+      15,
+      6
+     ],
+     [
+      17.5,
+      6
+     ],
+     [
+      20,
+      6
+     ]
+    ],
+    "rest": 90,
+    "per_side": false,
+    "dumbbells": 1,
+    "why": "First time: work up, and stop at about 3 left.",
+    "cue": "One dumbbell held at the chest.",
+    "last": "",
+    "work": 0,
+    "off": 0,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   },
+   {
+    "key": "finisher-treadmill",
+    "name": "Finisher: treadmill",
+    "kind": "cardio",
+    "sets": [
+     [
+      0,
+      300
+     ]
+    ],
+    "rest": 0,
+    "per_side": false,
+    "dumbbells": 0,
+    "why": "Ends the session.",
+    "cue": "0:20 hard, 0:40 easy.",
+    "last": "",
+    "work": 20,
+    "off": 40,
+    "incline": 0,
+    "reps": 0,
+    "music": null,
+    "timed": 0,
+    "group": 0,
+    "segments": [],
+    "metres": 0,
+    "zone": "",
+    "change": 0,
+    "routine": "",
+    "spm": ""
+   }
+  ]
+ },
+ "shown": [
+  {
+   "load": "10\u201315 lb",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "15\u201320 lb",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "15\u201320 lb",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "20\u201325 lb",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "",
+   "amount": "3\u00d78",
+   "icon": "body",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "15\u201320 lb",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting",
+   "how": true
+  },
+  {
+   "load": "5 \u00d7 0:20 on, 0:40 off",
+   "amount": "5 min",
+   "icon": "bolt",
+   "tone": "flatout",
+   "how": true
+  }
+ ],
+ "timeline": [
+  {
+   "item": "split-squat",
+   "kind": "change",
+   "label": "Get ready",
+   "name": "Split squat",
+   "seconds": 15,
+   "detail": "10 lb \u00d7 6 reps, each side",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "split-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Split squat",
+   "seconds": 45,
+   "detail": "10 lb \u00d7 6 reps, each side",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 10,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "split-squat",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Split squat",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "split-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Split squat",
+   "seconds": 45,
+   "detail": "12.5 lb \u00d7 6 reps, each side",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 12.5,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "split-squat",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Split squat",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "split-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Split squat",
+   "seconds": 45,
+   "detail": "15 lb \u00d7 6 reps, each side",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 15,
+    "amount": 6,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "change",
+   "label": "Next up",
+   "name": "Floor press",
+   "seconds": 90,
+   "detail": "15 lb \u00d7 6 reps",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "work",
+   "label": "Work",
+   "name": "Floor press",
+   "seconds": 30,
+   "detail": "15 lb \u00d7 6 reps",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 15,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Floor press",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "work",
+   "label": "Work",
+   "name": "Floor press",
+   "seconds": 30,
+   "detail": "17.5 lb \u00d7 6 reps",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 17.5,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Floor press",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "floor-press",
+   "kind": "work",
+   "label": "Work",
+   "name": "Floor press",
+   "seconds": 30,
+   "detail": "20 lb \u00d7 6 reps",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 20,
+    "amount": 6,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "change",
+   "label": "Next up",
+   "name": "One-arm row",
+   "seconds": 90,
+   "detail": "15 lb \u00d7 6 reps, each side",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "work",
+   "label": "Work",
+   "name": "One-arm row",
+   "seconds": 45,
+   "detail": "15 lb \u00d7 6 reps, each side",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 15,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: One-arm row",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "work",
+   "label": "Work",
+   "name": "One-arm row",
+   "seconds": 45,
+   "detail": "17.5 lb \u00d7 6 reps, each side",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 17.5,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: One-arm row",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "one-arm-row",
+   "kind": "work",
+   "label": "Work",
+   "name": "One-arm row",
+   "seconds": 45,
+   "detail": "20 lb \u00d7 6 reps, each side",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 20,
+    "amount": 6,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "change",
+   "label": "Next up",
+   "name": "Romanian deadlift",
+   "seconds": 90,
+   "detail": "20 lb \u00d7 6 reps",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "work",
+   "label": "Work",
+   "name": "Romanian deadlift",
+   "seconds": 30,
+   "detail": "20 lb \u00d7 6 reps",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 20,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Romanian deadlift",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "work",
+   "label": "Work",
+   "name": "Romanian deadlift",
+   "seconds": 30,
+   "detail": "22.5 lb \u00d7 6 reps",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 22.5,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Romanian deadlift",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "romanian-deadlift",
+   "kind": "work",
+   "label": "Work",
+   "name": "Romanian deadlift",
+   "seconds": 30,
+   "detail": "25 lb \u00d7 6 reps",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 25,
+    "amount": 6,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "change",
+   "label": "Next up",
+   "name": "Knee raise",
+   "seconds": 60,
+   "detail": "8 reps",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "work",
+   "label": "Work",
+   "name": "Knee raise",
+   "seconds": 35,
+   "detail": "8 reps",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 0,
+    "amount": 8,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 60,
+   "detail": "Next: Knee raise",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "work",
+   "label": "Work",
+   "name": "Knee raise",
+   "seconds": 35,
+   "detail": "8 reps",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 0,
+    "amount": 8,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 60,
+   "detail": "Next: Knee raise",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "knee-raise",
+   "kind": "work",
+   "label": "Work",
+   "name": "Knee raise",
+   "seconds": 35,
+   "detail": "8 reps",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 0,
+    "amount": 8,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "change",
+   "label": "Next up",
+   "name": "Goblet squat",
+   "seconds": 90,
+   "detail": "15 lb \u00d7 6 reps",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Goblet squat",
+   "seconds": 30,
+   "detail": "15 lb \u00d7 6 reps",
+   "count": "Set 1 of 3",
+   "log": {
+    "n": 0,
+    "load": 15,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Goblet squat",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Goblet squat",
+   "seconds": 30,
+   "detail": "17.5 lb \u00d7 6 reps",
+   "count": "Set 2 of 3",
+   "log": {
+    "n": 1,
+    "load": 17.5,
+    "amount": 6,
+    "incline": 0,
+    "last": false
+   },
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "rest",
+   "label": "Rest",
+   "name": "Rest",
+   "seconds": 90,
+   "detail": "Next: Goblet squat",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "goblet-squat",
+   "kind": "work",
+   "label": "Work",
+   "name": "Goblet squat",
+   "seconds": 30,
+   "detail": "20 lb \u00d7 6 reps",
+   "count": "Set 3 of 3",
+   "log": {
+    "n": 2,
+    "load": 20,
+    "amount": 6,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "change",
+   "label": "Next up",
+   "name": "Finisher: treadmill",
+   "seconds": 45,
+   "detail": "",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "work",
+   "label": "On",
+   "name": "Finisher: treadmill",
+   "seconds": 20,
+   "detail": "Hard",
+   "count": "Round 1 of 5",
+   "log": null,
+   "hard": true
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "rest",
+   "label": "Off",
+   "name": "Finisher: treadmill",
+   "seconds": 40,
+   "detail": "Keep walking, easy",
+   "count": "Round 1 of 5",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "work",
+   "label": "On",
+   "name": "Finisher: treadmill",
+   "seconds": 20,
+   "detail": "Hard",
+   "count": "Round 2 of 5",
+   "log": null,
+   "hard": true
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "rest",
+   "label": "Off",
+   "name": "Finisher: treadmill",
+   "seconds": 40,
+   "detail": "Keep walking, easy",
+   "count": "Round 2 of 5",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "work",
+   "label": "On",
+   "name": "Finisher: treadmill",
+   "seconds": 20,
+   "detail": "Hard",
+   "count": "Round 3 of 5",
+   "log": null,
+   "hard": true
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "rest",
+   "label": "Off",
+   "name": "Finisher: treadmill",
+   "seconds": 40,
+   "detail": "Keep walking, easy",
+   "count": "Round 3 of 5",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "work",
+   "label": "On",
+   "name": "Finisher: treadmill",
+   "seconds": 20,
+   "detail": "Hard",
+   "count": "Round 4 of 5",
+   "log": null,
+   "hard": true
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "rest",
+   "label": "Off",
+   "name": "Finisher: treadmill",
+   "seconds": 40,
+   "detail": "Keep walking, easy",
+   "count": "Round 4 of 5",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "work",
+   "label": "On",
+   "name": "Finisher: treadmill",
+   "seconds": 20,
+   "detail": "Hard",
+   "count": "Round 5 of 5",
+   "log": null,
+   "hard": true
+  },
+  {
+   "item": "finisher-treadmill",
+   "kind": "rest",
+   "label": "Off",
+   "name": "Finisher: treadmill",
+   "seconds": 40,
+   "detail": "Keep walking, easy",
+   "count": "Round 5 of 5",
+   "log": {
+    "n": 0,
+    "load": 0,
+    "amount": 300,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false
+  }
+ ],
+ "parts": [
+  {
+   "kind": "work",
+   "name": "Split squat",
+   "under": "10 lb \u00d7 6 reps, each side \u00b7 Set 1 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "split-squat",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Split squat",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Split squat",
+   "under": "12.5 lb \u00d7 6 reps, each side \u00b7 Set 2 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "split-squat",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Split squat",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Split squat",
+   "under": "15 lb \u00d7 6 reps, each side \u00b7 Set 3 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "split-squat",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Floor press",
+   "under": "15 lb \u00d7 6 reps \u00b7 Set 1 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "floor-press",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Floor press",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Floor press",
+   "under": "17.5 lb \u00d7 6 reps \u00b7 Set 2 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "floor-press",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Floor press",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Floor press",
+   "under": "20 lb \u00d7 6 reps \u00b7 Set 3 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "floor-press",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "One-arm row",
+   "under": "15 lb \u00d7 6 reps, each side \u00b7 Set 1 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "one-arm-row",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: One-arm row",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "One-arm row",
+   "under": "17.5 lb \u00d7 6 reps, each side \u00b7 Set 2 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "one-arm-row",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: One-arm row",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "One-arm row",
+   "under": "20 lb \u00d7 6 reps, each side \u00b7 Set 3 of 3",
+   "time": "0:45",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "one-arm-row",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Romanian deadlift",
+   "under": "20 lb \u00d7 6 reps \u00b7 Set 1 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "romanian-deadlift",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Romanian deadlift",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Romanian deadlift",
+   "under": "22.5 lb \u00d7 6 reps \u00b7 Set 2 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "romanian-deadlift",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Romanian deadlift",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Romanian deadlift",
+   "under": "25 lb \u00d7 6 reps \u00b7 Set 3 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "romanian-deadlift",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "1:00",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Knee raise",
+   "under": "8 reps \u00b7 Set 1 of 3",
+   "time": "0:35",
+   "icon": "body",
+   "tone": "lifting",
+   "key": "knee-raise",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Knee raise",
+   "time": "1:00",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Knee raise",
+   "under": "8 reps \u00b7 Set 2 of 3",
+   "time": "0:35",
+   "icon": "body",
+   "tone": "lifting",
+   "key": "knee-raise",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Knee raise",
+   "time": "1:00",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Knee raise",
+   "under": "8 reps \u00b7 Set 3 of 3",
+   "time": "0:35",
+   "icon": "body",
+   "tone": "lifting",
+   "key": "knee-raise",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Goblet squat",
+   "under": "15 lb \u00d7 6 reps \u00b7 Set 1 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "goblet-squat",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Goblet squat",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Goblet squat",
+   "under": "17.5 lb \u00d7 6 reps \u00b7 Set 2 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "goblet-squat",
+   "how": true
+  },
+  {
+   "kind": "rest",
+   "name": "Rest",
+   "under": "Next: Goblet squat",
+   "time": "1:30",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Goblet squat",
+   "under": "20 lb \u00d7 6 reps \u00b7 Set 3 of 3",
+   "time": "0:30",
+   "icon": "lift",
+   "tone": "lifting",
+   "key": "goblet-squat",
+   "how": true
+  },
+  {
+   "kind": "change",
+   "name": "Next up",
+   "under": "",
+   "time": "0:45",
+   "icon": "",
+   "tone": "",
+   "key": "",
+   "how": false
+  },
+  {
+   "kind": "work",
+   "name": "Finisher: treadmill",
+   "under": "Treadmill \u00b7 Hard \u00b7 1 of 5",
+   "time": "0:20",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Off",
+   "under": "Treadmill \u00b7 Keep walking, easy \u00b7 1 of 5",
+   "time": "0:40",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Finisher: treadmill",
+   "under": "Treadmill \u00b7 Hard \u00b7 2 of 5",
+   "time": "0:20",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Off",
+   "under": "Treadmill \u00b7 Keep walking, easy \u00b7 2 of 5",
+   "time": "0:40",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Finisher: treadmill",
+   "under": "Treadmill \u00b7 Hard \u00b7 3 of 5",
+   "time": "0:20",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Off",
+   "under": "Treadmill \u00b7 Keep walking, easy \u00b7 3 of 5",
+   "time": "0:40",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Finisher: treadmill",
+   "under": "Treadmill \u00b7 Hard \u00b7 4 of 5",
+   "time": "0:20",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Off",
+   "under": "Treadmill \u00b7 Keep walking, easy \u00b7 4 of 5",
+   "time": "0:40",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Finisher: treadmill",
+   "under": "Treadmill \u00b7 Hard \u00b7 5 of 5",
+   "time": "0:20",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  },
+  {
+   "kind": "work",
+   "name": "Off",
+   "under": "Treadmill \u00b7 Keep walking, easy \u00b7 5 of 5",
+   "time": "0:40",
+   "icon": "bolt",
+   "tone": "flatout",
+   "key": "treadmill",
+   "how": true
+  }
+ ],
+ "view": "list",
+ "style": "guided",
+ "as_parts": false,
+ "seconds": 2430,
+ "minutes": [
+  30,
+  60
+ ],
+ "active": false,
+ "made": false,
+ "done_this_week": 2,
+ "today_kcal": 350
+}

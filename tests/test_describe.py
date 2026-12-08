@@ -34,8 +34,7 @@ def short(words):
         ("bike 20 1 on 1 off hard", [(["bike"], 20, "60-60")]),
         ("treadmill 10 min 30s on 30s off", [(["treadmill"], 10, "30-30")]),
         ("row 12 hiit", [(["rower"], 12, "60-60")]),
-        ("plank 3\nleg raise 3x10\nstretch 5", [(["plank"], 3, None), (["leg-raise"], 3, None),
-                                                (["flow"], 5, "steady")]),
+        ("plank 3\nleg raise 3x10", [(["plank"], 3, None), (["leg-raise"], 3, None)]),
         ("bench press 3x8 or push-up", [(["floor-press", "push-up"], 3, None)]),
     ],
 )
@@ -62,16 +61,18 @@ def test_the_bikes_level_is_read():
 
 def test_only_the_words_what_they_can_do_and_preferences_are_sent():
     profile = Profile(equipment=frozenset({"dumbbells", "rower"}), body_kg=77.5, minutes=35,
-                      goals=("muscle", "mobility"), experience="new",
+                      goals=("muscle", "fitness"), experience="new",
                       avoid=frozenset({"curl", "vpush"}))
     request = describe.request_for(profile, AL)
-    assert set(request) == {"words", "exercises", "styles", "most_blocks", "usual"}
+    assert set(request) == {"words", "exercises", "styles", "most_blocks", "usual", "machines",
+                            "paces", "most_parts"}
     assert request["usual"] == {"minutes": 35, "experience": "new",
-                                "goals": ["Muscle", "Mobility"]}
+                                "goals": ["Muscle", "Fitness"]}
     keys = {each["key"] for each in request["exercises"]}
     assert "rower" in keys and not keys & {"curl", "shoulder-press", "bike", "treadmill"}
     sent = json.dumps(request)
-    assert "77.5" not in sent and "avoid" not in sent and "curl" not in sent
+    # The curl is avoided; a hammer curl isn't.
+    assert "77.5" not in sent and "avoid" not in sent and '"curl"' not in sent
     assert len(describe.request_for(profile, "x" * 9999)["words"]) == describe.MOST_WORDS
 
 
@@ -136,65 +137,6 @@ def ready(client):
     return client.set_up(equipment=("dumbbells", "rower", "treadmill"))
 
 
-def test_a_description_becomes_a_saved_workout_to_look_over(client, claude, store):
-    ready(client)
-    where = client.post("/describe", {"words": AL})[0].headers["Location"]
-    assert claude.sent[0]["words"] == AL
-    page = client.get(where)[1]
-    assert "Air rower" in page and "Floor press" in page and "Used floor presses" in page
-    workout = store.workouts("al")[0]
-    assert workout["name"] == "Cardio then upper body!!" and len(workout["blocks"]) == 4
-
-
-def test_a_short_one_never_leaves_homehub(client, claude, store):
-    ready(client)
-    client.post("/describe", {"words": "rower 15, curl 3x, rower 10"})
-    assert claude.sent == [] and len(store.workouts("al")[0]["blocks"]) == 3
-
-
-@pytest.mark.parametrize(
-    ("answer", "words"),
-    [({"error": "Claude couldn't be reached."}, "be reached"),
-     ({"blocks": []}, "Nothing in that fits"), (describe.NotSetUpError(), "available now")],
-)
-def test_trouble_is_said_and_the_words_are_kept(client, claude, store, answer, words):
-    ready(client)
-    claude.answer = answer
-    response, page = client.post("/describe", {"words": AL})
-    assert response.status == 400 and words in page and "rower and treadmill" in page
-    assert store.workouts("al") == []
-
-
-def test_a_persons_own_settings_are_used(client, claude, store):
-    ready(client)
-    client.post("/setup/body", {"experience": "new", "body_kg": ""})
-    client.post("/setup/goals", {"goals": ["muscle"]})
-    client.post("/setup/time", {"minutes": "30"})
-    client.post("/describe", {"words": AL})
-    assert claude.sent[0]["usual"] == {"minutes": 30, "experience": "new", "goals": ["Muscle"]}
-    sets = [block["sets"] for block in store.workouts("al")[0]["blocks"] if "sets" in block]
-    assert sets == [2, 2]
-    client.post("/describe", {"words": "curl or triceps press"})
-    newest = max(store.workouts("al"), key=lambda each: each["id"])
-    assert [block["sets"] for block in newest["blocks"]] == [2]
-
-
-def test_nothing_said_asks_for_something(client, claude):
-    ready(client)
-    assert client.post("/describe", {"words": "  "})[0].status == 400 and claude.sent == []
-
-
-def test_so_many_a_day_each(client, other, claude, server, monkeypatch):
-    monkeypatch.setattr("reps.web.server.MOST_ASKED", 2)
-    ready(client)
-    for _ in range(3):
-        _response, page = client.post("/describe", {"words": AL})
-    assert "enough for today" in page and len(claude.sent) == 2
-    other.sign_in("bo")
-    other.set_up("bo", equipment=("rower",))
-    assert other.post("/describe", {"words": AL})[0].status == 303
-
-
 def test_what_claude_says_is_never_markup(client, claude):
     ready(client)
     claude.answer = ANSWER | {"name": "<b>x</b>", "note": "<script>alert(1)</script>"}
@@ -226,101 +168,6 @@ def refined(*blocks, note="Shorter row."):
 
 ROW = {"options": ["rower"], "sets": 0, "minutes": 5, "style": "steady", "level": 0}
 PRESS = {"options": ["floor-press"], "sets": 3, "minutes": 0, "style": "steady", "level": 0}
-
-
-def test_a_workout_is_refined_and_undone(client, claude, store):
-    workout = described(client, store)
-    claude.answer = refined(ROW, PRESS)
-    here = f"/workouts/{workout['id']}/refine"
-    assert client.post(here, {"words": "less rower"})[0].headers["Location"] == here
-    after = store.workouts("al")[0]
-    assert [block.get("minutes") for block in after["blocks"]] == [5, None]
-    assert after["name"] == workout["name"]
-    page = client.get(here)[1]
-    assert "less rower" in page and "Shorter row." in page and AL in page
-    client.post(here, {"undo": "1"})
-    back = store.workouts("al")[0]
-    assert back["blocks"] == workout["blocks"] and len(back["talk"]) == 1
-    assert "Undo" not in client.get(here)[1]
-
-
-def test_refining_sends_the_blocks_and_what_was_said_but_not_the_music(client, claude, store):
-    workout = described(client, store)
-    music = {"uri": "spotify:playlist:abc", "name": "Private songs"}
-    workout["blocks"][0]["music"] = music
-    store.save_workout("al", workout)
-    claude.answer = refined(ROW, PRESS)
-    client.post(f"/workouts/{workout['id']}/refine", {"words": "less rower"})
-    sent = claude.sent[-1]
-    assert sent["said"] == [AL] and sent["words"] == "less rower"
-    assert sent["blocks"][0]["options"] == ["rower"] and "Private" not in json.dumps(sent)
-    assert store.workouts("al")[0]["blocks"][0]["music"] == music
-
-
-def test_a_change_by_hand_takes_the_undo_away(client, claude, store):
-    workout = described(client, store)
-    claude.answer = refined(ROW, PRESS)
-    here = f"/workouts/{workout['id']}/refine"
-    client.post(here, {"words": "less rower"})
-    client.post(f"/workouts/{workout['id']}/block/0", {"minutes": "9", "save": "1"})
-    client.post(here, {"undo": "1"})
-    assert store.workouts("al")[0]["blocks"][0]["minutes"] == 9
-
-
-def test_one_built_by_hand_can_be_refined_too(client, claude, store):
-    ready(client)
-    base = client.post("/workouts", {"name": "Mine"})[0].headers["Location"]
-    client.post(f"{base}/add", {"key": "rower"})
-    assert "Built by hand" in client.get(f"{base}/refine")[1]
-    claude.answer = refined(ROW, PRESS)
-    client.post(f"{base}/refine", {"words": "add a press"})
-    assert len(store.workouts("al")[0]["blocks"]) == 2
-
-
-@pytest.mark.parametrize("answer", [{"error": "Claude couldn't be reached."}, {"blocks": []}])
-def test_a_refine_that_fails_changes_nothing(client, claude, store, answer):
-    workout = described(client, store)
-    claude.answer = answer
-    response, page = client.post(f"/workouts/{workout['id']}/refine", {"words": "less rower"})
-    assert response.status == 400 and "less rower" in page
-    assert store.workouts("al")[0] == workout
-
-
-def test_a_prompt_is_saved_used_again_and_deleted(client, claude, store):
-    workout = described(client, store)
-    base = f"/workouts/{workout['id']}"
-    assert "Save prompt" in client.get(base)[1]
-    client.post(f"{base}/prompt")
-    client.post(f"{base}/prompt")
-    prompts = store.prompts("al")
-    assert [each["words"] for each in prompts] == [AL]
-    assert "Prompt saved" in client.get(base)[1]
-    assert AL in client.get("/describe")[1]
-    again = client.get(f"/describe?prompt={prompts[0]['id']}")[1]
-    assert f">{AL}</textarea>" in again
-    client.post("/describe/forget", {"prompt": str(prompts[0]["id"])})
-    assert store.prompts("al") == []
-
-
-def test_a_saved_prompt_holds_its_refinements(client, claude, store):
-    workout = described(client, store)
-    claude.answer = refined(ROW, PRESS)
-    client.post(f"/workouts/{workout['id']}/refine", {"words": "less rower"})
-    client.post(f"/workouts/{workout['id']}/prompt")
-    assert store.prompts("al")[0]["words"] == f"{AL}. Then: less rower"
-
-
-def test_prompts_and_talk_are_each_persons_own(client, other, claude, store):
-    workout = described(client, store)
-    client.post(f"/workouts/{workout['id']}/prompt")
-    number = store.prompts("al")[0]["id"]
-    other.set_up("bo", equipment=("rower",))
-    assert "rower and treadmill" not in other.get(f"/describe?prompt={number}")[1]
-    other.post("/describe/forget", {"prompt": str(number)})
-    assert len(store.prompts("al")) == 1
-    for path in ("refine", "prompt"):
-        assert other.post(f"/workouts/{workout['id']}/{path}", {"words": "x"})[0].status == 404
-    assert other.get(f"/workouts/{workout['id']}/refine")[0].status == 404
 
 
 def test_a_hand_built_workout_has_no_prompt_to_save(client, store):
@@ -376,19 +223,13 @@ def test_the_question_holds_the_words_and_the_answer_is_bound_to_the_list(servic
     asked = client.asked
     assert AL in asked["messages"][0]["content"]
     assert "Usual time: 45 minutes" in asked["messages"][0]["content"]
-    shape = asked["output_config"]["format"]["schema"]["properties"]["blocks"]["items"]
-    assert "rower" in shape["properties"]["options"]["items"]["enum"]
+    shape = asked["output_config"]["format"]["schema"]["properties"]["parts"]["items"]
+    assert "rower" in shape["properties"]["machine"]["enum"]
+    lifts = shape["properties"]["exercises"]["items"]["properties"]["key"]["enum"]
+    assert "goblet-squat" in lifts and "rower" not in lifts
+    steps = shape["properties"]["sets"]["items"]["properties"]["steps"]["items"]
+    assert steps["properties"]["pace"]["enum"] == describe.PACES
     assert asked["model"] == "claude-opus-5-5" and asked["fallbacks"] == "default"
-
-
-def test_a_change_is_asked_with_the_workout_so_far(service):
-    client = FakeClient(json.dumps(ANSWER))
-    request = REQUEST | {"words": "less rower", "said": [AL], "blocks": [ROW]}
-    service.answer(client, request)
-    content = client.asked["messages"][0]["content"]
-    assert "Workout so far" in content and AL in content and "less rower" in content
-    service.answer(client, REQUEST)
-    assert "Workout so far" not in client.asked["messages"][0]["content"]
 
 
 @pytest.mark.parametrize("stop", ["refusal", "max_tokens"])

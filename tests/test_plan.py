@@ -1,17 +1,17 @@
 import datetime as dt
 import itertools
+from dataclasses import replace
 
 import pytest
 
 from reps.coach.plan import (
     CORE_SESSIONS,
     GOALS,
-    WEEKLY,
     Profile,
-    candidates,
+    core_session,
     next_session,
+    played_seconds,
     swap,
-    total_seconds,
     uncovered,
 )
 from reps.coach.progression import Performance
@@ -42,10 +42,8 @@ def check(profile, session):
             assert all(load in allowed for load, _ in item.sets)
     keys = [item.key for item in session.items]
     assert len(keys) == len(set(keys))
-    strength = [item for item in session.items if item.kind != "cardio"]
-    blocks = sum(item.sets[0][1] for item in session.items if item.kind == "cardio")
     if session.kind == "core":
-        assert total_seconds(strength, 0, False) + blocks <= profile.minutes * 60 + 60
+        assert played_seconds(list(session.items), 0, 0) <= profile.minutes * 60 + 60
 
 
 @pytest.mark.parametrize("minutes", [30, 45, 60])
@@ -99,12 +97,6 @@ def test_the_pull_up_bar_appears_at_most_once_a_week():
         for item in next_session(profile, index, 48, {}, MONDAY).items
     ]
     assert keys.count("pull-up") <= 1
-
-
-def test_loaded_work_stays_off_the_step_without_a_body_weight():
-    profile = Profile(equipment=EVERYTHING, body_kg=None)
-    for pattern in WEEKLY:
-        assert not any(exercise.on_step for exercise in candidates(profile, pattern))
 
 
 def test_bonus_sessions_follow_the_three():
@@ -199,3 +191,16 @@ def test_a_steady_lifter_gets_stronger_over_a_year(reps):
     for key in ("goblet-squat", "floor-press", "romanian-deadlift"):
         loads = [max(load for load, _ in done.sets) for done in history[key]]
         assert loads[-1] > loads[3], (key, loads)
+
+
+@pytest.mark.parametrize("goals", [("strength", "fitness"), ("muscle",)])
+def test_each_five_minutes_more_plays_about_five_minutes_more(goals):
+    """The coach fills the minutes asked by the player's clock, less the warm-up it leaves."""
+    profile = Profile(goals=goals, equipment=frozenset(EQUIPMENT), experience="returning",
+                      body_kg=75)
+    played = [played_seconds(list(core_session(replace(profile, minutes=minutes), 0, 0, {},
+                                               MONDAY).items), 0, 0)
+              for minutes in (30, 35, 40, 45, 50)]
+    assert all(later - earlier >= 180 for earlier, later in itertools.pairwise(played))
+    assert all(asked * 60 - 3 * 60 - 7 * 60 <= seconds <= asked * 60 - 3 * 60
+               for asked, seconds in zip((30, 35, 40, 45, 50), played, strict=True))

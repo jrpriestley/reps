@@ -1,0 +1,71 @@
+{
+ "id": 3,
+ "title": "Core 3 of 3",
+ "day": "Saturday 5 December",
+ "month": "2026-12",
+ "tiles": [
+  [
+   "41",
+   "minutes"
+  ],
+  [
+   "7",
+   "exercises"
+  ],
+  [
+   "\u2248 350",
+   "kcal"
+  ]
+ ],
+ "rows": [
+  {
+   "name": "Split squat",
+   "under": "15\u201320 lb \u00b7 2 left",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting"
+  },
+  {
+   "name": "Floor press",
+   "under": "20\u201325 lb \u00b7 2 left",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting"
+  },
+  {
+   "name": "One-arm row",
+   "under": "20\u201325 lb \u00b7 2 left",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting"
+  },
+  {
+   "name": "Romanian deadlift",
+   "under": "25\u201330 lb \u00b7 2 left",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting"
+  },
+  {
+   "name": "Knee raise",
+   "under": "5 lb \u00b7 2 left",
+   "amount": "3\u00d78",
+   "icon": "body",
+   "tone": "lifting"
+  },
+  {
+   "name": "Goblet squat",
+   "under": "20\u201325 lb \u00b7 2 left",
+   "amount": "3\u00d76",
+   "icon": "lift",
+   "tone": "lifting"
+  },
+  {
+   "name": "Finisher: treadmill",
+   "under": "5 mph \u00b7 2 left",
+   "amount": "5 min",
+   "icon": "bolt",
+   "tone": "flatout"
+  }
+ ]
+}

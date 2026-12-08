@@ -40,15 +40,18 @@ def matches(wanted: dict, name: str, address: str) -> bool:
     return bool(name) and name == wanted["name"]
 
 
-def choose(wanted: dict, monitors: list[tuple], rivals: list[dict]):
+def choose(wanted: dict, monitors: list[tuple], rivals: list[dict], present: bool = True):
     """Return the monitor that is surely this person's, or None.
 
     Phones change their addresses and relay apps share a name, so a name counts only when one
-    monitor, and one person waiting, has it.
+    monitor, and one person waiting, has it, and only for someone using reps just now: otherwise
+    another phone being paired, with the same name, would be taken for theirs.
     """
     for device, _name in monitors:
         if wanted["address"] and wanted["address"].lower() == device.address.lower():
             return device
+    if not present:
+        return None
     named = [device for device, name in monitors if matches(wanted, name, device.address)]
     shared = any(each["name"] == wanted["name"] for each in rivals)
     return named[0] if len(named) == 1 and not shared else None
@@ -130,7 +133,7 @@ class Receiver:
             rivals = [other for other in waiting if other["person"] != each["person"]
                       and other["person"] not in self.links
                       and (other["person"] in here or not present)]
-            device = choose(each, free, rivals)
+            device = choose(each, free, rivals, present)
             if device:
                 await self.connect(each["person"], device)
                 free = [(other, name) for other, name in free if other is not device]

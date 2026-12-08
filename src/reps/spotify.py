@@ -39,7 +39,7 @@ SCOPE = (
     "playlist-read-private"
 )
 
-ASK_SECONDS = 3
+ASK_SECONDS = 2  # for two people, well inside Spotify's limits; it says when to slow down
 LEAST_WAIT = 10  # once Spotify says to slow down
 SETTLE_SECONDS = 1
 AFTER_END = 0.4  # seconds after a song for the next to have begun
@@ -96,7 +96,11 @@ def song_from(playing: dict) -> dict | None:
     if not link.startswith("https://open.spotify.com/"):
         link = "https://open.spotify.com/"  # a local file has no page of its own
     return {"title": item.get("name", ""), "by": by, "link": link, "art": _smallest(images),
-            "playing": bool(playing.get("is_playing"))}
+            "playing": bool(playing.get("is_playing")),
+            # The playlist (or album) it plays from: one already on isn't started again.
+            "context": (playing.get("context") or {}).get("uri", ""),
+            "length": (item.get("duration_ms") or 0) / 1000,
+            "at": (playing.get("progress_ms") or 0) / 1000}
 
 
 def _end_of(playing: dict) -> float:
@@ -252,6 +256,13 @@ class Spotify:
         """Return the seconds until the song playing ends, or None if that isn't known."""
         ends_at = self.people.setdefault(person, _Person()).ends_at
         return max(0.0, ends_at - time.time()) + AFTER_END if ends_at else None
+
+    def played(self, person: str, song: dict) -> float:
+        """Return how far into the song it is now: Spotify's answer, moved on while it plays."""
+        ends_at = self.people.setdefault(person, _Person()).ends_at
+        if not song["playing"] or not ends_at or not song.get("length"):
+            return song.get("at", 0.0)
+        return min(song["length"], max(0.0, song["length"] - (ends_at - time.time())))
 
     def following(self, person: str, song: dict | None) -> dict | None:
         """Return the song after this one, asked for once a song, to show at once if wanted."""

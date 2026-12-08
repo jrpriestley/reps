@@ -1,6 +1,5 @@
 import datetime as dt
 import json
-import time
 
 import pytest
 
@@ -86,65 +85,11 @@ def test_a_different_day_at_other_reps_does_not_lower_it():
 # The page -------------------------------------------------------------------------
 
 
-def test_the_page_lists_what_can_be_loaded(client, store):
-    client.set_up("al", equipment=("dumbbells",))
-    page = client.get("/weights")[1]
-    assert "Floor press" in page and "Work up from 15 lb" in page and "Push-up" not in page
-    assert "Press on the step" not in page  # no step
-    assert "/weights" in client.get("/me")[1]
-
-
-def test_without_dumbbells_there_is_nothing_to_set(client):
-    client.set_up("al", equipment=("bike",))
-    assert "Choose dumbbells" in client.get("/weights")[1]
-
-
-def test_only_what_was_changed_is_kept(client, store):
-    client.set_up("al", equipment=("dumbbells",))
-    client.post("/weights", {"floor-press": "40", "was-floor-press": "0",
-                             "curl": "0", "was-curl": "0"})
-    assert set(store.weights("al")) == {"floor-press"}
-    page = client.get("/weights")[1]
-    assert '<option value="40" selected>40 lb' in page and "Leave it to the coach" in page
-    before = store.weights("al")["floor-press"]
-    client.post("/weights", {"floor-press": "40", "was-floor-press": "40"})
-    assert store.weights("al")["floor-press"] == before
-    client.post("/weights", {"floor-press": "0", "was-floor-press": "40"})
-    assert store.weights("al") == {} and "Leave it to the coach" not in client.get("/weights")[1]
-
-
 @pytest.mark.parametrize("given", ["41", "60", "-5", "heavy", "", "nan", "27.5"])
 def test_only_the_dials_own_settings_are_taken(client, store, given):
     client.set_up("al", equipment=("dumbbells",))
     client.post("/weights", {"floor-press": given, "was-floor-press": "0", "push-up": "20"})
     assert store.weights("al") == {}
-
-
-def test_the_next_workout_uses_it_and_the_session_moves_it(client, store):
-    client.set_up("al", equipment=("dumbbells",))
-    base = client.post("/workouts", {"name": "Mine"})[0].headers["Location"]
-    client.post(f"{base}/add", {"key": "curl"})
-    client.post("/weights", {"curl": "25", "was-curl": "0"})
-    time.sleep(0.01)
-    client.post(f"{base}/start", {})
-    session = json.loads(client.get("/api/session")[1])
-    (item,) = session["items"]
-    assert {load for load, _ in item["sets"]} == {25}
-    events = [{"cid": f"weight-{n:02}", "type": "set", "item": "curl", "n": n, "load": 25,
-               "amount": 8} for n in range(3)]
-    events.append({"cid": "weight-rir", "type": "rir", "item": "curl", "value": 4})
-    client.api("/api/events", {"session": session["id"], "events": events})
-    store.finish(session["id"])
-    assert '<option value="30" selected>30 lb' in client.get("/weights")[1]
-
-
-def test_weights_are_each_persons_own_and_exported(client, other, store):
-    client.set_up("al", equipment=("dumbbells",))
-    client.post("/weights", {"curl": "25", "was-curl": "0"})
-    other.set_up("bo", equipment=("dumbbells",))
-    assert store.weights("bo") == {} and "25 lb</option>" in other.get("/weights")[1]
-    assert json.loads(client.get("/export.json")[1])["weights"]["curl"]["load"] == 25
-    assert json.loads(other.get("/export.json")[1])["weights"] == {}
 
 
 def test_weights_are_never_sent_to_claude(client, store):

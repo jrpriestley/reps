@@ -1,0 +1,1845 @@
+{
+ "id": 1,
+ "name": "Leg day",
+ "blocks": [
+  {
+   "kind": "exercise",
+   "key": "goblet-squat",
+   "name": "Goblet squat",
+   "icon": "lift",
+   "tone": "lifting",
+   "sets": 3,
+   "reps": 0
+  },
+  {
+   "kind": "exercise",
+   "key": "romanian-deadlift",
+   "name": "Romanian deadlift",
+   "icon": "lift",
+   "tone": "lifting",
+   "sets": 3,
+   "reps": 0
+  },
+  {
+   "kind": "machine",
+   "key": "rower",
+   "name": "Rower",
+   "icon": "wave",
+   "tone": "steady",
+   "minutes": 10,
+   "style": "30-30",
+   "level": 0,
+   "levelled": false
+  },
+  {
+   "kind": "steps",
+   "key": "bike",
+   "name": "Exercise bike",
+   "icon": "wave",
+   "tone": "steady",
+   "steps": [
+    {
+     "pace": "moderate",
+     "seconds": 120
+    },
+    {
+     "pace": "hard",
+     "seconds": 60
+    },
+    {
+     "pace": "very hard",
+     "seconds": 60
+    },
+    {
+     "pace": "recovery",
+     "seconds": 120
+    }
+   ],
+   "keep": 3,
+   "about": "4 steps, 6 min",
+   "carried": {
+    "name": "Hill climb"
+   }
+  }
+ ],
+ "minutes": 30,
+ "offered": {
+  "groups": [
+   {
+    "title": "Cardio",
+    "items": [
+     {
+      "key": "circuit",
+      "name": "Bodyweight circuit",
+      "icon": "bolt",
+      "tone": "flatout",
+      "machine": true,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "bike",
+      "name": "Exercise bike",
+      "icon": "wave",
+      "tone": "steady",
+      "machine": true,
+      "levelled": true,
+      "listed": true
+     },
+     {
+      "key": "rower",
+      "name": "Rower",
+      "icon": "wave",
+      "tone": "steady",
+      "machine": true,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "treadmill",
+      "name": "Treadmill",
+      "icon": "wave",
+      "tone": "steady",
+      "machine": true,
+      "levelled": false,
+      "listed": true
+     }
+    ]
+   },
+   {
+    "title": "Squat",
+    "items": [
+     {
+      "key": "air-squat",
+      "name": "Air squat",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-double-leg-butt-kick",
+      "name": "Double leg butt kick",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "front-squat",
+      "name": "Dumbbell front squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-dumbbell-squat",
+      "name": "Dumbbell squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-fast-skipping",
+      "name": "Fast skipping",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "goblet-squat",
+      "name": "Goblet squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "jump-squat",
+      "name": "Jump squat",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-knee-tuck-jump",
+      "name": "Knee tuck jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-plie-dumbbell-squat",
+      "name": "Plie dumbbell squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-rocket-jump",
+      "name": "Rocket jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-single-leg-butt-kick",
+      "name": "Single leg butt kick",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "squat-jack",
+      "name": "Squat jack",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-standing-dumbbell-calf-raise",
+      "name": "Standing dumbbell calf raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-long-jump",
+      "name": "Standing long jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-star-jump",
+      "name": "Star jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "sumo-squat",
+      "name": "Sumo squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "thruster",
+      "name": "Thruster",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "wall-sit",
+      "name": "Wall sit",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Hinge",
+    "items": [
+     {
+      "key": "fedb-dumbbell-clean",
+      "name": "Dumbbell clean",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "deadlift",
+      "name": "Dumbbell deadlift",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "swing",
+      "name": "Dumbbell swing",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "glute-bridge",
+      "name": "Glute bridge",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-glute-kickback",
+      "name": "Glute kickback",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "good-morning",
+      "name": "Good morning",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "one-leg-deadlift",
+      "name": "One-leg deadlift",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "one-leg-bridge",
+      "name": "One-leg glute bridge",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "romanian-deadlift",
+      "name": "Romanian deadlift",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Lunge",
+    "items": [
+     {
+      "key": "curtsy-lunge",
+      "name": "Curtsy lunge",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "dumbbell-lunge",
+      "name": "Dumbbell reverse lunge",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-lateral-bound",
+      "name": "Lateral bound",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "bodyweight-lunge",
+      "name": "Reverse lunge",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-scissors-jump",
+      "name": "Scissors jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "side-lunge",
+      "name": "Side lunge",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "skater-hop",
+      "name": "Skater hop",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-split-jump",
+      "name": "Split jump",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "split-squat",
+      "name": "Split squat",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "walking-lunge",
+      "name": "Walking lunge",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Push",
+    "items": [
+     {
+      "key": "fedb-clock-push-up",
+      "name": "Clock push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "close-push-up",
+      "name": "Close-grip push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-close-grip-push-up-off-of-a-dumbbell",
+      "name": "Close-grip push-up off of a dumbbell",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-dips---triceps-version",
+      "name": "Dips, triceps version",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "floor-fly",
+      "name": "Floor fly",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "floor-press",
+      "name": "Floor press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-plyo-push-up",
+      "name": "Plyo push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-push-up-to-side-plank",
+      "name": "Push up to side plank",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "push-up",
+      "name": "Push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "tower-push-up",
+      "name": "Push-up on the tower",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-push-up-wide",
+      "name": "Push-up wide",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-single-arm-push-up",
+      "name": "Single-arm push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "slow-push-up",
+      "name": "Slow push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Overhead push",
+    "items": [
+     {
+      "key": "arnold-press",
+      "name": "Arnold press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-handstand-push-ups",
+      "name": "Handstand push-ups",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "one-arm-press",
+      "name": "One-arm press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "pike-push-up",
+      "name": "Pike push-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "push-press",
+      "name": "Push press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-see-saw-press-alternating-side-press",
+      "name": "See-saw press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-alternating-dumbbell-press",
+      "name": "Standing alternating dumbbell press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-palms-in-dumbbell-press",
+      "name": "Standing palms-in dumbbell press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "shoulder-press",
+      "name": "Standing shoulder press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Pull",
+    "items": [
+     {
+      "key": "fedb-bent-over-two-dumbbell-row-with-palms-in",
+      "name": "Bent over two-dumbbell row with palms in",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "bent-row",
+      "name": "Bent-over row",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "pullover",
+      "name": "Dumbbell pullover",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "one-arm-row",
+      "name": "One-arm row",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "prone-raise",
+      "name": "Prone Y-raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "reverse-fly",
+      "name": "Reverse fly",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "superman",
+      "name": "Superman",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Core",
+    "items": [
+     {
+      "key": "bear-crawl",
+      "name": "Bear crawl",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-bent-knee-hip-raise",
+      "name": "Bent-knee hip raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "bicycle-crunch",
+      "name": "Bicycle crunch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "bird-dog",
+      "name": "Bird dog",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-bottoms-up",
+      "name": "Bottoms up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "burpee",
+      "name": "Burpee",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-butt-ups",
+      "name": "Butt-ups",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-cross-body-crunch",
+      "name": "Cross-body crunch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "crunch",
+      "name": "Crunch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-crunch---hands-overhead",
+      "name": "Crunch, hands overhead",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "dead-bug",
+      "name": "Dead bug",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "dumbbell-dead-bug",
+      "name": "Dumbbell dead bug",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "halo",
+      "name": "Dumbbell halo",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "side-bend",
+      "name": "Dumbbell side bend",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "woodchop",
+      "name": "Dumbbell woodchop",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-elbow-to-knee",
+      "name": "Elbow to knee",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "flutter-kick",
+      "name": "Flutter kicks",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-frog-sit-ups",
+      "name": "Frog sit-ups",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "heel-tap",
+      "name": "Heel tap",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "hollow-hold",
+      "name": "Hollow hold",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-jackknife-sit-up",
+      "name": "Jackknife sit-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-janda-sit-up",
+      "name": "Janda sit-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "knee-raise",
+      "name": "Knee raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-leg-pull-in",
+      "name": "Leg pull-in",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "leg-raise",
+      "name": "Leg raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "mountain-climber",
+      "name": "Mountain climber",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-oblique-crunches",
+      "name": "Oblique crunches",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-oblique-crunches---on-the-floor",
+      "name": "Oblique crunches, on the floor",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "plank",
+      "name": "Plank",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "shoulder-tap",
+      "name": "Plank shoulder tap",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "plank-up-down",
+      "name": "Plank up-down",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "reverse-crunch",
+      "name": "Reverse crunch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "russian-twist",
+      "name": "Russian twist",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "side-knee-raise",
+      "name": "Side knee raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "side-plank",
+      "name": "Side plank",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "sit-up",
+      "name": "Sit-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "slow-leg-raise",
+      "name": "Slow leg raise",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-spider-crawl",
+      "name": "Spider crawl",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "toe-touch",
+      "name": "Toe touch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-tuck-crunch",
+      "name": "Tuck crunch",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "v-up",
+      "name": "V-up",
+      "icon": "body",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "weighted-twist",
+      "name": "Weighted Russian twist",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "weighted-crunch",
+      "name": "Weighted crunch",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     }
+    ]
+   },
+   {
+    "title": "Arms",
+    "items": [
+     {
+      "key": "fedb-alternating-deltoid-raise",
+      "name": "Alternating deltoid raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-cross-body-hammer-curl",
+      "name": "Cross body hammer curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-cuban-press",
+      "name": "Cuban press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "curl",
+      "name": "Curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-dumbbell-one-arm-upright-row",
+      "name": "Dumbbell one-arm upright row",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-dumbbell-raise",
+      "name": "Dumbbell raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-dumbbell-scaption",
+      "name": "Dumbbell scaption",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "front-raise",
+      "name": "Front raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-front-two-dumbbell-raise",
+      "name": "Front two-dumbbell raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "hammer-curl",
+      "name": "Hammer curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "lateral-raise",
+      "name": "Lateral raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "triceps-press",
+      "name": "Lying triceps press",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "overhead-triceps",
+      "name": "Overhead triceps extension",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "shrug",
+      "name": "Shrug",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-side-laterals-to-front-raise",
+      "name": "Side laterals to front raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-single-dumbbell-raise",
+      "name": "Single dumbbell raise",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-bent-over-one-arm-dumbbell-triceps-extension",
+      "name": "Standing bent-over one-arm dumbbell triceps extension",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-bent-over-two-arm-dumbbell-triceps-extension",
+      "name": "Standing bent-over two-arm dumbbell triceps extension",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-concentration-curl",
+      "name": "Standing concentration curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-dumbbell-reverse-curl",
+      "name": "Standing dumbbell reverse curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-dumbbell-straight-arm-front-delt-raise-above-head",
+      "name": "Standing dumbbell straight-arm front delt raise above head",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-dumbbell-upright-row",
+      "name": "Standing dumbbell upright row",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-inner-biceps-curl",
+      "name": "Standing inner-biceps curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "fedb-standing-one-arm-dumbbell-triceps-extension",
+      "name": "Standing one-arm dumbbell triceps extension",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     },
+     {
+      "key": "kickback",
+      "name": "Triceps kickback",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": false
+     },
+     {
+      "key": "fedb-zottman-curl",
+      "name": "Zottman curl",
+      "icon": "lift",
+      "tone": "lifting",
+      "machine": false,
+      "levelled": false,
+      "listed": true
+     }
+    ]
+   }
+  ],
+  "sets": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "reps": [
+   5,
+   6,
+   8,
+   10,
+   12,
+   15
+  ],
+  "minutes": [
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50,
+   55,
+   60
+  ],
+  "styles": [
+   {
+    "key": "steady",
+    "name": "Steady"
+   },
+   {
+    "key": "20-40",
+    "name": "0:20 on, 0:40 off"
+   },
+   {
+    "key": "30-30",
+    "name": "0:30 on, 0:30 off"
+   },
+   {
+    "key": "40-20",
+    "name": "0:40 on, 0:20 off"
+   },
+   {
+    "key": "30-90",
+    "name": "0:30 on, 1:30 off"
+   },
+   {
+    "key": "60-60",
+    "name": "1:00 on, 1:00 off"
+   },
+   {
+    "key": "60-120",
+    "name": "1:00 on, 2:00 off"
+   },
+   {
+    "key": "120-60",
+    "name": "2:00 on, 1:00 off"
+   },
+   {
+    "key": "hiit",
+    "name": "HIIT {cardio} (class)"
+   },
+   {
+    "key": "tabata",
+    "name": "Tabata {cardio} (class)"
+   },
+   {
+    "key": "pyramid",
+    "name": "Pyramid {cardio} (class)"
+   },
+   {
+    "key": "thirty-thirty",
+    "name": "30/30 {cardio} (class)"
+   },
+   {
+    "key": "tempo",
+    "name": "Tempo {cardio} (class)"
+   }
+  ],
+  "levels": [
+   "Easy",
+   "Light",
+   "Moderate",
+   "Hard",
+   "All out"
+  ],
+  "most": 10,
+  "steps": {
+   "most": 20,
+   "seconds": {
+    "bike": [
+     15,
+     30,
+     45,
+     60,
+     75,
+     90,
+     105,
+     120,
+     135,
+     150,
+     165,
+     180,
+     195,
+     210,
+     225,
+     240,
+     255,
+     270,
+     285,
+     300,
+     315,
+     330,
+     345,
+     360,
+     375,
+     390,
+     405,
+     420,
+     435,
+     450,
+     465,
+     480,
+     495,
+     510,
+     525,
+     540,
+     555,
+     570,
+     585,
+     600
+    ],
+    "rower": [
+     15,
+     30,
+     45,
+     60,
+     75,
+     90,
+     105,
+     120,
+     135,
+     150,
+     165,
+     180,
+     195,
+     210,
+     225,
+     240,
+     255,
+     270,
+     285,
+     300,
+     315,
+     330,
+     345,
+     360,
+     375,
+     390,
+     405,
+     420,
+     435,
+     450,
+     465,
+     480,
+     495,
+     510,
+     525,
+     540,
+     555,
+     570,
+     585,
+     600
+    ],
+    "treadmill": [
+     30,
+     60,
+     90,
+     120,
+     150,
+     180,
+     210,
+     240,
+     270,
+     300,
+     330,
+     360,
+     390,
+     420,
+     450,
+     480,
+     510,
+     540,
+     570,
+     600
+    ]
+   },
+   "settings": {
+    "bike": {
+     "recovery": [
+      1,
+      0
+     ],
+     "easy": [
+      2,
+      0
+     ],
+     "moderate": [
+      3,
+      0
+     ],
+     "challenging": [
+      3,
+      0
+     ],
+     "hard": [
+      4,
+      0
+     ],
+     "very hard": [
+      4,
+      0
+     ],
+     "max": [
+      5,
+      0
+     ]
+    },
+    "rower": {
+     "recovery": [
+      60,
+      0
+     ],
+     "easy": [
+      80,
+      0
+     ],
+     "moderate": [
+      100,
+      0
+     ],
+     "challenging": [
+      110,
+      0
+     ],
+     "hard": [
+      130,
+      0
+     ],
+     "very hard": [
+      140,
+      0
+     ],
+     "max": [
+      160,
+      0
+     ]
+    },
+    "treadmill": {
+     "recovery": [
+      3.0,
+      1
+     ],
+     "easy": [
+      3.4,
+      1
+     ],
+     "moderate": [
+      4.5,
+      1
+     ],
+     "challenging": [
+      5.2,
+      1
+     ],
+     "hard": [
+      5.8,
+      1
+     ],
+     "very hard": [
+      6.3,
+      1
+     ],
+     "max": [
+      6.8,
+      1
+     ]
+    }
+   },
+   "paces": [
+    {
+     "key": "recovery",
+     "name": "Recovery"
+    },
+    {
+     "key": "easy",
+     "name": "Easy"
+    },
+    {
+     "key": "moderate",
+     "name": "Moderate"
+    },
+    {
+     "key": "challenging",
+     "name": "Challenging"
+    },
+    {
+     "key": "hard",
+     "name": "Hard"
+    },
+    {
+     "key": "very hard",
+     "name": "Very hard"
+    },
+    {
+     "key": "max",
+     "name": "Max"
+    }
+   ],
+   "speeds": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2,
+    1.3,
+    1.4,
+    1.5,
+    1.6,
+    1.7,
+    1.8,
+    1.9,
+    2.0,
+    2.1,
+    2.2,
+    2.3,
+    2.4,
+    2.5,
+    2.6,
+    2.7,
+    2.8,
+    2.9,
+    3.0,
+    3.1,
+    3.2,
+    3.3,
+    3.4,
+    3.5,
+    3.6,
+    3.7,
+    3.8,
+    3.9,
+    4.0,
+    4.1,
+    4.2,
+    4.3,
+    4.4,
+    4.5,
+    4.6,
+    4.7,
+    4.8,
+    4.9,
+    5.0,
+    5.1,
+    5.2,
+    5.3,
+    5.4,
+    5.5,
+    5.6,
+    5.7,
+    5.8,
+    5.9,
+    6.0,
+    6.1,
+    6.2,
+    6.3,
+    6.4,
+    6.5,
+    6.6,
+    6.7,
+    6.8,
+    6.9,
+    7.0,
+    7.1,
+    7.2,
+    7.3,
+    7.4,
+    7.5,
+    7.6,
+    7.7,
+    7.8,
+    7.9,
+    8.0,
+    8.1,
+    8.2,
+    8.3,
+    8.4,
+    8.5,
+    8.6,
+    8.7,
+    8.8,
+    8.9,
+    9.0,
+    9.1,
+    9.2,
+    9.3,
+    9.4,
+    9.5,
+    9.6,
+    9.7,
+    9.8,
+    9.9,
+    10.0
+   ],
+   "inclines": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "watts": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+    110,
+    120,
+    130,
+    140,
+    150,
+    160,
+    170,
+    180,
+    190,
+    200,
+    210,
+    220,
+    230,
+    240,
+    250,
+    260,
+    270,
+    280,
+    290,
+    300,
+    310,
+    320,
+    330,
+    340,
+    350,
+    360,
+    370,
+    380,
+    390,
+    400
+   ]
+  }
+ }
+}

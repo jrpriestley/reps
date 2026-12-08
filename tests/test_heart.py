@@ -1,7 +1,6 @@
 import asyncio
 import json
 import sys
-import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,8 +9,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "heart"))
 
 import reps_heart  # noqa: E402
-
-from reps.web import heart as heart_module  # noqa: E402
 
 KEY = {"Authorization": "Bearer feed-key"}
 MONITOR = {"name": "Relay", "address": "AA:BB:CC:DD:EE:FF"}
@@ -43,81 +40,12 @@ def test_the_feed_needs_its_key(client, app):
     assert client.send("GET", "/feed/wanted", headers=empty)[0].status == 401
 
 
-def test_a_source_is_chosen_from_what_is_nearby(client, app, store):
-    client.set_up()
-    client.post("/heart", {"source": "11:22:33:44:55:66 Stranger"})
-    assert store.person("al")["heart_name"] == ""
-    choose(client)
-    assert store.person("al")["heart_name"] == "Relay"
-    client.post("/heart", {"forget": "1"})
-    assert store.person("al")["heart_name"] == ""
-
-
-def test_a_source_is_always_watched_for_and_says_who_is_here(client, app, monkeypatch):
-    client.set_up()
-    assert feed(client, "/feed/wanted", {})[1]["watch"] == []
-    choose(client)
-
-    def here():
-        (watched,) = feed(client, "/feed/wanted", {})[1]["watch"]
-        assert watched["name"] == "Relay" and watched["address"] == MONITOR["address"]
-        return watched["here"]
-
-    later = time.time() + heart_module.PRESENT_SECONDS + 1
-    client.post("/start", {})
-    session = json.loads(client.get("/api/session")[1])["id"]
-    assert here() is True
-    client.api("/api/discard", {"session": session})
-    assert here() is False
-    client.get("/api/heart")  # what any open screen asks
-    assert here() is True
-    monkeypatch.setattr(heart_module.time, "time", lambda: later)
-    assert here() is False
-
-
-def test_looking_goes_on_while_the_relay_app_is_in_front(client, app, monkeypatch):
-    client.set_up()
-    page = client.get("/heart?scan=1")
-    assert page[0].headers["Refresh"].endswith("url=/heart")
-    assert feed(client, "/feed/wanted", {})[1]["scan"] is True
-    start = time.time()
-    monkeypatch.setattr(heart_module.time, "time", lambda: start + 100)
-    assert feed(client, "/feed/wanted", {})[1]["scan"] is True
-    feed(client, "/feed/nearby", {"devices": [MONITOR]})
-    monkeypatch.setattr(heart_module.time, "time", lambda: start + 200)
-    assert feed(client, "/feed/wanted", {})[1]["scan"] is False
-    response, text = client.get("/heart")
-    assert "Relay" in text and "Refresh" not in response.headers
-
-
-def test_every_signed_in_screen_has_a_place_for_it(client, app):
-    client.set_up()
-    for path in ("/", "/week", "/history", "/me", "/workouts", "/heart", "/gym"):
-        page = client.get(path)[1]
-        assert "data-heart" in page and "/heart.js" in page, path
-    client.post("/start", {})
-    assert "/heart.js" in client.get("/session")[1]
-
-
 def test_nothing_is_recorded_outside_a_session(client, app, store):
     client.set_up()
     choose(client)
     feed(client, "/feed/heart", {"person": "al", "bpm": 88})
     assert json.loads(client.get("/api/heart")[1])["bpm"] == 88
     assert store.rows("SELECT * FROM heart") == []
-
-
-def test_a_reading_shows_is_kept_and_goes_stale(client, app, store, monkeypatch):
-    client.set_up()
-    choose(client)
-    client.post("/start", {})
-    session = json.loads(client.get("/api/session")[1])["id"]
-    assert feed(client, "/feed/heart", {"person": "al", "bpm": 128})[0] == 200
-    assert json.loads(client.get("/api/heart")[1]) == {"set": True, "bpm": 128, "unsure": False}
-    assert store.heart_summary(session) == (128, 128)
-    later = time.time() + heart_module.STALE_SECONDS + 1
-    monkeypatch.setattr(heart_module.time, "time", lambda: later)
-    assert json.loads(client.get("/api/heart")[1])["bpm"] is None
 
 
 def test_readings_stay_with_their_person(client, other, app):
@@ -134,20 +62,6 @@ def test_readings_stay_with_their_person(client, other, app):
 )
 def test_impossible_readings_are_refused(client, app, data):
     assert feed(client, "/feed/heart", data)[0] == 400
-
-
-def test_the_session_page_shows_the_summary(client, app, store):
-    client.set_up()
-    client.post("/start", {})
-    session = json.loads(client.get("/api/session")[1])
-    store.run("INSERT INTO heart VALUES (?, 1, 100), (?, 2, 140)", session["id"], session["id"])
-    item = session["items"][0]
-    events = [{"cid": "heart-set", "type": "set", "item": item["key"], "n": 0, "load": 10,
-               "amount": 8}, {"cid": "heart-end", "type": "finish"}]
-    client.api("/api/events", {"session": session["id"], "events": events})
-    page = client.get(f"/history/{session['id']}")[1]
-    assert "♥ 120" in page and "top 140" in page
-    assert '"heart": [' in client.get("/export.json")[1]
 
 
 # The receiver ----------------------------------------------------------------
@@ -324,8 +238,21 @@ def test_the_app_opened_before_reps_is_found_and_claimed_once_they_are_here():
     ) == [([], ["HeartCast-iPhon"], True), (["bo"], [], False)]
 
 
-def test_with_one_person_set_up_it_is_theirs_straight_away():
-    assert scene_of((wants(bo=False), ("AA",))) == [(["bo"], [], True)]
+def test_with_one_person_set_up_it_is_held_until_they_are_here():
+    assert scene_of(
+        (wants(bo=False), ("AA",)),
+        (wants(bo=True), ()),
+    ) == [([], ["HeartCast-iPhon"], True), (["bo"], [], False)]
+
+
+def test_another_phone_being_paired_is_never_taken_for_someone_away():
+    """A relay's name alone never gives its readings to someone who isn't here."""
+    al = {"person": "al", "name": "HeartCast-iPhon", "address": "OLD", "here": False}
+    bo = {"person": "bo", "name": "HeartCast-iPhon", "address": "AA", "here": True}
+    assert scene_of(
+        ({"scan": True, "watch": [al]}, ("AA",)),
+        ({"scan": False, "watch": [al, bo]}, ()),
+    ) == [([], ["HeartCast-iPhon"], False), (["bo"], [], False)]
 
 
 def test_two_people_here_leave_a_shared_name_alone():
@@ -351,9 +278,10 @@ def test_a_silent_link_is_let_go_when_they_are_not_here(monkeypatch):
     async def play():
         Phones.seen, reps = ("AA",), FakeReps()
         receiver = reps_heart.Receiver(reps, Phones, FakeLink)
-        reps.wanted = wants(bo=False)
+        reps.wanted = wants(bo=True)
         await receiver.round()
         link, Phones.seen = receiver.links["bo"], ()
+        reps.wanted = wants(bo=False)
         now[0] += reps_heart.IDLE_SECONDS - 10
         link.arrived(None, bytearray(b"\x00\x60"))
         now[0] += reps_heart.IDLE_SECONDS - 10

@@ -16,10 +16,11 @@ OR = re.compile(r"\s+or\s+|\s*/\s*(?=[a-z])", re.I)
 NOISE = {"of", "the", "for", "on", "at", "a", "with", "do", "some", "and"}
 
 ALIASES = {
-    "row": "rower", "rowing": "rower", "rowing machine": "rower", "bike": "bike",
+    "row": "rower", "rowing": "rower", "rowing machine": "rower", "air rower": "rower",
+    "bike": "bike",
     "cycling": "bike", "cycle": "bike", "spin": "bike", "run": "treadmill",
-    "running": "treadmill", "walk": "treadmill", "circuit": "circuit", "stretch": "flow",
-    "stretching": "flow", "mobility": "flow", "squat": "goblet-squat", "squats": "goblet-squat",
+    "running": "treadmill", "walk": "treadmill", "circuit": "circuit",
+    "squat": "goblet-squat", "squats": "goblet-squat",
     "bench": "floor-press", "bench press": "floor-press", "press": "shoulder-press",
     "overhead press": "shoulder-press", "rdl": "romanian-deadlift", "lunge": "split-squat",
     "lunges": "split-squat", "biceps": "curl", "bicep curl": "curl", "biceps curl": "curl",
@@ -138,7 +139,8 @@ def _pace(block: dict, text: str) -> str | None:
     if watts:
         block["watts"] = int(watts[1])
     if speed:
-        block["speed"] = float(speed[1]) * (KM_PER_MILE if speed[2] == "mph" else 1)
+        given = float(speed[1])
+        block["speed"] = round(given if speed[2] == "mph" else given / KM_PER_MILE, 1)
     if incline:
         block["incline"] = int(incline[1] or incline[2])
     return text

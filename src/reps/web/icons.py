@@ -1,21 +1,21 @@
-"""Line icons (SVG), the home-screen icon (PNG drawn in code) and the manifest."""
+"""The icons' drawings: line icons (paths, for the app's own) and the app icon (PNG, in code)."""
 
 import functools
-import json
 import struct
 import zlib
 
-ICON_SIZES = (180, 192, 512)
 TEAL = (0x0F, 0x7B, 0x6C)
 PALE = (0xF4, 0xF4, 0xF0)
 
-# The dumbbell, as (left, top, right, bottom) fractions of the icon.
-BARS = (
-    (0.38, 0.46, 0.62, 0.54),
-    (0.28, 0.32, 0.38, 0.68),
-    (0.62, 0.32, 0.72, 0.68),
-    (0.20, 0.39, 0.28, 0.61),
-    (0.72, 0.39, 0.80, 0.61),
+# The dumbbell, as rounded boxes (left, top, right, bottom, corner radius), fractions of the
+# icon: end caps, the outer and inner plates (graded), collars, the handle and its grip.
+DUMBBELL = (
+    (0.170, 0.450, 0.205, 0.550, 0.012), (0.795, 0.450, 0.830, 0.550, 0.012),
+    (0.200, 0.345, 0.262, 0.655, 0.026), (0.738, 0.345, 0.800, 0.655, 0.026),
+    (0.270, 0.270, 0.342, 0.730, 0.030), (0.658, 0.270, 0.730, 0.730, 0.030),
+    (0.340, 0.430, 0.372, 0.570, 0.010), (0.628, 0.430, 0.660, 0.570, 0.010),
+    (0.360, 0.476, 0.640, 0.524, 0.024),
+    (0.430, 0.462, 0.570, 0.538, 0.030),
 )
 
 PATHS = {
@@ -58,36 +58,32 @@ PATHS = {
 }
 
 
-def icon(name: str) -> str:
-    return f'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{PATHS[name]}</svg>'
-
-
-def logo() -> str:
-    bars = "".join(
-        f'<rect x="{left * 24:.2f}" y="{top * 24:.2f}" width="{(right - left) * 24:.2f}"'
-        f' height="{(bottom - top) * 24:.2f}" rx="0.8"/>'
-        for left, top, right, bottom in BARS
-    )
-    tile = '<rect class="logo-bg" width="24" height="24" rx="6"/>'
-    return (
-        '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true">'
-        f'{tile}<g class="logo-mark">{bars}</g></svg>'
-    )
-
-
 @functools.cache
 def icon_png(size: int) -> bytes:
-    boxes = [tuple(round(edge * size) for edge in bar) for bar in BARS]
+    """Return the app icon: the dumbbell on the teal tile, its edges smoothed (each pixel takes
+    as much of the pale as it is covered), so it is crisp at any size."""
     rows = []
     for y in range(size):
         row = bytearray()
         for x in range(size):
-            inside = any(
-                left <= x < right and top <= y < bottom for left, top, right, bottom in boxes
-            )
-            row += bytes(PALE if inside else TEAL)
+            px, py = (x + 0.5) / size, (y + 0.5) / size
+            cover = max(_coverage(px, py, box, size) for box in DUMBBELL)
+            row += bytes(round(tile + (pale - tile) * cover)
+                         for tile, pale in zip(TEAL, PALE, strict=True))
         rows.append(bytes(row))
     return _png(size, rows)
+
+
+def _coverage(x: float, y: float, box: tuple[float, ...], size: int) -> float:
+    """Return how much of the pixel at (x, y) a rounded box covers, 0 to 1."""
+    left, top, right, bottom, radius = box
+    half_w, half_h = (right - left) / 2 - radius, (bottom - top) / 2 - radius
+    dx = max(abs(x - (left + right) / 2) - half_w, 0.0)
+    dy = max(abs(y - (top + bottom) / 2) - half_h, 0.0)
+    inside = min(max(abs(x - (left + right) / 2) - half_w, abs(y - (top + bottom) / 2) - half_h),
+                 0.0)
+    distance = (dx * dx + dy * dy) ** 0.5 + inside - radius  # < 0 inside, in icon fractions
+    return min(1.0, max(0.0, 0.5 - distance * size))
 
 
 def _png(size: int, rows: list[bytes]) -> bytes:
@@ -105,10 +101,3 @@ def _png(size: int, rows: list[bytes]) -> bytes:
     )
 
 
-def manifest() -> str:
-    # No icons, here or on the page: on a home screen an iPhone then draws its letter, an R,
-    # which is liked better (it took a page's tab icon for want of one).
-    return json.dumps(
-        {"name": "reps", "short_name": "reps", "display": "standalone", "start_url": "/",
-         "background_color": "#121211"}
-    )

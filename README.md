@@ -37,6 +37,12 @@ The pictures use made-up data.
 - **Offline first where it matters**: logged sets wait in an outbox on the phone, and are sent once
   each however often they are retried. One that is refused is set aside, never blocking the rest.
 
+- **An iPhone app** in SwiftUI ([ios/](ios/)): the server decides, the app only shows and asks,
+  so what an item says comes from the server and is never worked out twice. It reads heart rate
+  from HealthKit during a workout without saving anything to Health, drives Spotify on the phone,
+  and keeps its sign-in in the Keychain. `-demo` runs every screen on made-up data, with no server.
+  Its build settings are in `ios/Config.xcconfig`; set your own team and bundle ID there.
+
 ### Testing
 
 About 650 tests. The parts that could hurt someone get the most:

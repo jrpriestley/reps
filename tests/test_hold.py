@@ -61,10 +61,3 @@ def test_it_still_comes_down():
     assert loads(planned(did(30, 8, 2, 20), did(30, 8, 2, 17))) == [25] * 3
 
 
-def test_the_setting_is_kept(client, store):
-    client.set_up()
-    assert "Weights go up" in client.get("/setup/goals")[1]
-    client.post("/setup/goals", {"goals": ["strength"], "reps": "0", "hold": "1"})
-    assert store.profile("al", 45).hold is True and store.profile("bo", 45).hold is False
-    client.post("/setup/goals", {"goals": ["strength"], "reps": "0", "hold": "0"})
-    assert store.profile("al", 45).hold is False

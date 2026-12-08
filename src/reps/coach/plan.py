@@ -14,17 +14,21 @@ from reps.coach.intervals import (
     level_name,
     whole,
 )
-from reps.coach.pace import Pace
+from reps.coach.pace import Pace, machine_of, rower_target
 from reps.coach.progression import Chosen, Performance, Track, offer, replay, targets
 from reps.gym import Gym
-from reps.library import EXERCISES, MACHINES, PATTERNS, Exercise
+from reps.library import EXERCISES, LIBRARIES, MACHINES, PATTERNS, Exercise
 
 CORE_SESSIONS = 3
 BLOCK_WEEKS = 5  # how long the main lifts stay the same
 WARM_UP_SECONDS = 180
-SET_SECONDS = 45
-SIDE_SECONDS = 30
-CHANGE_SECONDS = 40
+# A set's time: getting set, then about 3 s a rep.
+SET_UP_SECONDS = 10
+REP_SECONDS = 3
+LEAST_SET_SECONDS = 15
+TICK = 5  # seconds: every length is a multiple, worked out or written (a Tabata's 20/10)
+CHANGE_SECONDS = 45  # to a machine, or between exercises with no rest of their own
+TRANSITION_SECONDS = 10  # from one exercise to the next in a timed circuit
 STEP = 5  # minutes: times are in fives, to be easy to plan around
 LEAST_FINISHER = STEP
 LEAST_MINUTES, MOST_MINUTES = 30, 60
@@ -45,10 +49,7 @@ GOALS = {
     "strength": "Strength",
     "fitness": "Fitness",
     "muscle": "Muscle",
-    "mobility": "Mobility",
 }
-
-FLOW = "Hips, hamstrings, chest and upper back: 30 seconds each side, easy breathing."
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,15 @@ class Profile:
     reps: int = 0  # how many a set starts at, 0 for the coach's range
     hold: bool = False  # weights go up only when they say
     weights: dict[str, Chosen] = field(default_factory=dict)  # those they set themselves
+    rest: int = 0  # seconds between sets, 0 for the coach's
+    person: str = ""  # whose; their own exercises are theirs alone
+    libraries: frozenset[str] = frozenset(LIBRARIES)  # the other libraries offered
+    intervals: bool = True  # the coach's finishers go high and low; else steady
+    warm_up: int = -1  # seconds, everywhere a warm-up is; -1 for each one's own
+
+    def warm(self, usual: int) -> int:
+        """Return a warm-up's seconds: the person's, else ``usual`` (what it was set at)."""
+        return usual if self.warm_up < 0 else self.warm_up
 
 
 @dataclass(frozen=True)
@@ -82,12 +92,24 @@ class Item:
     incline: int = 0  # the treadmill's; its speed is the load
     reps: int = 0  # what a set was set to be, 0 for the coach's range
     music: dict | None = None  # a playlist of its own, over the mix's
+    timed: int = 0  # in a timed circuit: seconds of work a set, as many as fit
+    group: int = 0  # items with the same group are done in turn, round after round
+    # A class on one machine: its parts, each {name, seconds, load, incline, rest, count}.
+    segments: tuple[dict, ...] = ()
+    metres: int = 0  # a distance, its seconds a guess from the pace
+    zone: str = ""  # a heart-rate zone to be in
+    change: int = 0  # seconds to get to it from the one before, 0 for the coach's
+    routine: str = ""  # the class it is from
+    spm: str = ""  # on the rower: the stroke rate to hold, "22–24 spm"; "" for the usual
 
     def seconds(self) -> int:
+        change = gap_before(self.kind, self.rest, self.change, self.timed, self.group)
         if self.kind == "cardio":
-            return self.sets[0][1] + CHANGE_SECONDS
-        working = SET_SECONDS + (SIDE_SECONDS if self.per_side else 0)
-        return len(self.sets) * (working + self.rest) + CHANGE_SECONDS
+            return self.sets[0][1] + change
+        if self.timed:  # its rest comes once a round, shared with its pair
+            return len(self.sets) * (self.timed + TRANSITION_SECONDS) + self.rest * 2
+        working = sum(set_seconds(self.kind, amount, self.per_side) for _, amount in self.sets)
+        return working + len(self.sets) * self.rest + change
 
 
 @dataclass(frozen=True)
@@ -116,6 +138,10 @@ def working_sets(profile: Profile) -> int:
 
 
 def available(profile: Profile, exercise: Exercise) -> bool:
+    if exercise.owner and (exercise.owner != profile.person or exercise.retired):
+        return False
+    if exercise.library and exercise.library not in profile.libraries:
+        return False
     if not exercise.needs <= profile.equipment:
         return False
     if exercise.key in profile.avoid or exercise.pattern in profile.avoid:
@@ -128,7 +154,7 @@ def candidates(profile: Profile, pattern: str) -> list[Exercise]:
     able = [
         exercise
         for exercise in EXERCISES.values()
-        if exercise.pattern == pattern and available(profile, exercise)
+        if exercise.pattern == pattern and exercise.coached and available(profile, exercise)
     ]
     best = min((exercise.rank for exercise in able), default=0)
     return [exercise for exercise in able if exercise.rank == best]
@@ -187,7 +213,9 @@ def prescribe(
     track, last = follow(profile, exercise, history, today, sets)
     goal, why = targets(exercise, track, loads, low, sets, profile.hold)
     main = exercise.pattern in MAIN
-    rest = 90 if main and profile.minutes >= 45 and "strength" in profile.goals else 60
+    rest = profile.rest or (
+        90 if main and profile.minutes >= 45 and "strength" in profile.goals else 60
+    )
     item = Item(
         key=exercise.key,
         name=exercise.name,
@@ -243,19 +271,43 @@ def core_items(
     return chosen
 
 
+def set_seconds(kind: str, amount: int, per_side: bool = False) -> int:
+    """Return how long a set takes: a hold its seconds; reps, getting set and each rep (each
+    side's, for one done a side at a time)."""
+    if kind == "time":
+        return amount * (2 if per_side else 1)
+    reps = amount * (2 if per_side else 1)
+    seconds = SET_UP_SECONDS + REP_SECONDS * reps
+    return max(LEAST_SET_SECONDS, TICK * round(seconds / TICK))
+
+
+def gap_before(kind: str, rest: int, change: int = 0, timed: int = 0, group: int = 0) -> int:
+    """Return the time before an exercise: a class's own change; else, for lifting, the rest
+    between its sets (moving equipment takes as long); else the change to a machine."""
+    if change:
+        return change
+    if kind != "cardio" and rest and not timed and not group:
+        return rest
+    return CHANGE_SECONDS
+
+
 def in_fives(seconds: float) -> int:
     """Return a time in minutes, to the nearest five."""
     return max(STEP, STEP * round(seconds / 60 / STEP))
 
 
-def total_seconds(items: list[Item], finisher_minutes: int, flow: bool) -> int:
-    parts = WARM_UP_SECONDS + sum(item.seconds() for item in items)
-    return parts + finisher_minutes * 60 + CHANGE_SECONDS + (5 * 60 if flow else 0)
+def played_seconds(items: list[Item], finisher_minutes: int, warm: int) -> int:
+    """Return a session's length as the player's clock runs it (the timeline), with the
+    finisher after its change, and the person's own warm-up before Start."""
+    from reps.coach import timeline
+
+    parts = timeline.parts([asdict(item) for item in items])
+    finisher = finisher_minutes * 60 + CHANGE_SECONDS if finisher_minutes else 0
+    return warm + timeline.length(parts) + finisher
 
 
 def fit(profile: Profile, items: list[Item]) -> tuple[list[Item], int]:
     """Cut a session to its minutes: finisher first, then accessories, sets, main lifts."""
-    flow = "mobility" in profile.goals
     finisher = STEP if profile.minutes < 45 else 2 * STEP
     least = LEAST_FINISHER
     if "fitness" in profile.goals and profile.minutes >= 60:
@@ -263,7 +315,7 @@ def fit(profile: Profile, items: list[Item]) -> tuple[list[Item], int]:
     room = profile.minutes * 60
 
     def too_long() -> bool:
-        return total_seconds(items, finisher, flow) > room
+        return played_seconds(items, finisher, profile.warm(WARM_UP_SECONDS)) > room
 
     items = list(items)
     while too_long() and finisher > least:
@@ -321,6 +373,8 @@ def cardio(
         seconds = whole(seconds, work, off)
         cue = cue or f"{clock(work)} hard, {clock(off)} easy."
     last = ""
+    if machine_of(key) == "rower" and not pace.load:
+        pace = Pace(rower_target(effort, bool(work)))
     if is_levelled(key):
         usual = HIIT_LEVEL if work else last_level(history or {}, key) or STEADY_LEVEL
         level = level or max(1, min(len(LEVELS), usual + EFFORT_LEVELS[effort]))
@@ -338,6 +392,8 @@ def finisher_item(
     if key == "circuit":
         cue = "30 seconds each, round and round: squats, push-ups, lunges, plank."
         return cardio(f"finisher-{key}", title, minutes, why, cue)
+    if not profile.intervals:
+        return cardio(f"finisher-{key}", title, minutes, why, "", history=history)
     return cardio(f"finisher-{key}", title, minutes, why, "", *STYLES["20-40"], history=history)
 
 
@@ -347,22 +403,15 @@ def core_session(
     block = week // BLOCK_WEEKS
     items, minutes = fit(profile, core_items(profile, index, block, history, today))
     items.append(finisher_item(profile, index + week, minutes, history))
-    if "mobility" in profile.goals:
-        items.append(cardio("flow", "Mobility flow", 5, "Mobility is one of your goals.", FLOW))
     title = f"Core {index + 1} of {CORE_SESSIONS}"
     return Session("core", title, profile.minutes, tuple(items))
 
 
 def bonus_session(profile: Profile, index: int, week: int, history: History) -> Session:
     turn = index - CORE_SESSIONS
-    kinds = ["cardio", "circuit", "mobility"]
-    if profile.goals[0] == "mobility":
-        kinds = ["mobility", "cardio", "circuit"]
-    kind = kinds[turn % len(kinds)]
+    kind = ("cardio", "circuit")[turn % 2]
     working = profile.minutes - 5
-    if kind == "mobility":
-        item = cardio("flow", "Mobility flow", min(working, 30), "An easy day.", FLOW)
-    elif kind == "circuit":
+    if kind == "circuit":
         item = finisher_item(profile, turn + week, min(working, 25), history)
         item = replace(item, name=item.name.replace("Finisher: ", "").capitalize())
         item = replace(item, why="Intervals, on top of your three sessions.")
@@ -392,6 +441,8 @@ def swap(
         exercise
         for exercise in sorted(EXERCISES.values(), key=lambda each: each.rank)
         if exercise.pattern == pattern
+        and not exercise.owner
+        and not exercise.listed
         and exercise.key not in used
         and available(profile, exercise)
     ]

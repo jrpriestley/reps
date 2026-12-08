@@ -9,11 +9,12 @@ from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 
-from reps.coach import VERSION
+from reps.coach import VERSION, energy
 from reps.coach.custom import base_key
 from reps.coach.plan import Profile, Session
 from reps.coach.progression import Chosen, Performance
 from reps.gym import Gym
+from reps.library import EXERCISES, own_exercise
 
 LOGIN_SECONDS = 90 * 86400
 BACKUPS_KEPT = 30
@@ -148,11 +149,108 @@ MIGRATIONS = [
     ALTER TABLE person ADD COLUMN hold INTEGER NOT NULL DEFAULT 0;  -- weights go up if they say
     """,
     """
-    ALTER TABLE person ADD COLUMN style TEXT NOT NULL DEFAULT 'guided';  -- or 'simple'
+    ALTER TABLE person ADD COLUMN style TEXT NOT NULL DEFAULT 'guided';  -- or 'timed'
     ALTER TABLE person ADD COLUMN sounds TEXT NOT NULL DEFAULT 'loud';  -- 'quiet', 'off'
     ALTER TABLE workout ADD COLUMN kept INTEGER NOT NULL DEFAULT 1;  -- 0: described for now
     """,
+    """
+    ALTER TABLE person ADD COLUMN rest INTEGER NOT NULL DEFAULT 0;  -- seconds; 0: the coach's
+    """,
+    """
+    CREATE TABLE own_exercise (  -- one a person made; its key is own-<id>
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        person TEXT NOT NULL REFERENCES person(name),
+        name TEXT NOT NULL,
+        pattern TEXT NOT NULL,
+        kind TEXT NOT NULL,  -- load, reps or time
+        dumbbells INTEGER NOT NULL DEFAULT 0,
+        per_side INTEGER NOT NULL DEFAULT 0,
+        retired INTEGER NOT NULL DEFAULT 0  -- off their lists, kept for their history
+    );
+    """,
+    """
+    ALTER TABLE person ADD COLUMN listed INTEGER NOT NULL DEFAULT 1;  -- free-exercise-db's shown
+    """,
+    """
+    ALTER TABLE workout ADD COLUMN circuit INTEGER NOT NULL DEFAULT 0;  -- done as a timed circuit
+    ALTER TABLE person ADD COLUMN awake INTEGER NOT NULL DEFAULT 1;  -- screen kept on in a session
+    """,
+    """
+    ALTER TABLE person ADD COLUMN libraries TEXT NOT NULL DEFAULT '["fedb"]';  -- others' exercises
+    UPDATE person SET libraries = '[]' WHERE listed = 0;
+    """,
+    """
+    -- The treadmill in mph, as it shows: what was logged and saved in km/h, converted.
+    UPDATE set_log SET load = ROUND(load / 1.609344, 1)
+        WHERE load > 0 AND (item = 'treadmill' OR item LIKE 'treadmill#%'
+                            OR item LIKE 'finisher-treadmill%');
+    UPDATE workout SET before = '', blocks = (
+        SELECT json_group_array(CASE WHEN json_extract(value, '$.speed') > 0
+            THEN json_set(value, '$.speed', ROUND(json_extract(value, '$.speed') / 1.609344, 1))
+            ELSE json(value) END)
+        FROM json_each(workout.blocks)
+    ) WHERE blocks LIKE '%"speed"%';
+    """,
+    """
+    ALTER TABLE person ADD COLUMN intervals INTEGER NOT NULL DEFAULT 1;  -- finishers high and low
+    """,
+    """
+    ALTER TABLE person ADD COLUMN warm_up INTEGER NOT NULL DEFAULT -1;  -- seconds; -1, as set
+    """,
+    """
+    ALTER TABLE person ADD COLUMN max_hr INTEGER NOT NULL DEFAULT 0;  -- bpm; 0, not set
+    """,
+    """
+    ALTER TABLE person ADD COLUMN makes TEXT NOT NULL DEFAULT '{}';  -- {equipment: its make}
+    """,
+    """
+    -- A workout's parts, as a class's (routines.json).
+    ALTER TABLE workout ADD COLUMN parts TEXT NOT NULL DEFAULT '[]';
+    """,
+    """
+    UPDATE person SET style = 'guided' WHERE style NOT IN ('guided', 'timed');
+    """,
+    """
+    ALTER TABLE person ADD COLUMN born INTEGER NOT NULL DEFAULT 0;  -- year; 0, not set
+    ALTER TABLE person ADD COLUMN sex TEXT NOT NULL DEFAULT '';  -- 'female', 'male'; for calories
+    """,
+    """
+    ALTER TABLE session ADD COLUMN kcal_cardio REAL;  -- NULL with no readings
+    ALTER TABLE session ADD COLUMN kcal_lifting REAL;
+    ALTER TABLE session ADD COLUMN reckoned INTEGER NOT NULL DEFAULT 0;  -- calories worked out
+    """,
+    lambda db: _blocks_as_parts(db),
+    """
+    ALTER TABLE workout DROP COLUMN blocks;
+    """,
 ]
+
+
+def _blocks_as_parts(db: sqlite3.Connection) -> None:
+    """Keep each workout of blocks as the same workout in parts: an exercise block as
+    ``{exercise, sets, reps}``, a machine block as ``{machine, seconds, style}`` with its pace,
+    options and music as they were. ``before`` (the version to undo to) held blocks: it goes."""
+    for number, blocks in db.execute(
+            "SELECT id, blocks FROM workout WHERE blocks != '[]' AND parts = '[]'").fetchall():
+        parts = []
+        for block in json.loads(blocks):
+            options = block["options"]
+            chosen = options[0] if len(options) == 1 else options
+            if "minutes" in block:
+                part = {"machine": chosen, "seconds": block["minutes"] * 60}
+                if block.get("style", "steady") != "steady":
+                    part["style"] = block["style"]
+                part |= {field: block[field] for field in ("level", "speed", "incline", "watts")
+                         if block.get(field)}
+            else:
+                part = {"exercise": chosen, "sets": block["sets"]}
+                if block.get("reps"):
+                    part["reps"] = block["reps"]
+            if block.get("music"):
+                part["music"] = block["music"]
+            parts.append(part)
+        db.execute("UPDATE workout SET parts = ?, before = '' WHERE id = ?",
+                   (json.dumps(parts), number))
 
 
 def week_start(day: dt.date) -> dt.date:
@@ -175,8 +273,15 @@ class Store:
         with closing(self.connect()) as db:
             db.execute("PRAGMA journal_mode = WAL")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            for number, script in enumerate(MIGRATIONS[version:], version + 1):
-                db.executescript(f"BEGIN; {script}; PRAGMA user_version = {number}; COMMIT;")
+            for number, step in enumerate(MIGRATIONS[version:], version + 1):
+                if callable(step):
+                    db.execute("BEGIN")
+                    step(db)
+                    db.execute(f"PRAGMA user_version = {number}")
+                    db.execute("COMMIT")
+                else:
+                    db.executescript(f"BEGIN; {step}; PRAGMA user_version = {number}; COMMIT;")
+        self.load_own()
 
     def connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
@@ -207,15 +312,14 @@ class Store:
     def end_login(self, token: str | None) -> None:
         self.run("DELETE FROM login WHERE token = ?", _hash(token or ""))
 
-    def end_logins(self, person: str) -> None:
-        self.run("DELETE FROM login WHERE person = ?", person)
 
     # People and the gym -----------------------------------------------------
 
     def person(self, name: str) -> dict:
         self.run("INSERT OR IGNORE INTO person (name) VALUES (?)", name)
         row = dict(self.rows("SELECT * FROM person WHERE name = ?", name)[0])
-        for key in ("goals", "equipment", "day_minutes", "days", "avoid", "hurts", "ordered"):
+        for key in ("goals", "equipment", "day_minutes", "days", "avoid", "hurts", "ordered",
+                    "libraries", "makes"):
             row[key] = json.loads(row[key])
         return row
 
@@ -227,12 +331,7 @@ class Store:
             self.run(f"UPDATE person SET {key} = ? WHERE name = ?", stored, name)
 
     def gym(self) -> Gym:
-        saved = {row["key"]: json.loads(row["value"]) for row in self.rows("SELECT * FROM gym")}
-        return Gym(saved.get("step_limit_lb", 300), saved.get("step_confirmed", False))
-
-    def save_gym(self, **fields: object) -> None:
-        for key, value in fields.items():
-            self.run("INSERT OR REPLACE INTO gym VALUES (?, ?)", key, json.dumps(value))
+        return Gym()
 
     def profile(self, name: str, minutes: int) -> Profile:
         person = self.person(name)
@@ -246,8 +345,40 @@ class Store:
             gym=self.gym(),
             reps=person["reps"],
             hold=bool(person["hold"]),
+            rest=person["rest"],
+            libraries=frozenset(person["libraries"]),
+            intervals=bool(person["intervals"]),
+            warm_up=person["warm_up"],
+            person=name,
             weights=self.weights(name),
         )
+
+    # Exercises people made -----------------------------------------------------
+
+    def load_own(self) -> None:
+        """Put everyone's own exercises in the library, retired ones too, for their history."""
+        EXERCISES.set_own([
+            own_exercise(row["id"], row["person"], row["name"], row["pattern"], row["kind"],
+                         row["dumbbells"], bool(row["per_side"]), bool(row["retired"]))
+            for row in self.rows("SELECT * FROM own_exercise")
+        ])
+
+    def add_own(
+        self, person: str, name: str, pattern: str, kind: str, dumbbells: int, per_side: bool
+    ) -> str:
+        number = self.run(
+            "INSERT INTO own_exercise (person, name, pattern, kind, dumbbells, per_side)"
+            " VALUES (?, ?, ?, ?, ?, ?)", person, name, pattern, kind, dumbbells, int(per_side),
+        )
+        made = own_exercise(number, person, name, pattern, kind, dumbbells, per_side)
+        EXERCISES.add_own(made)
+        return made.key
+
+    def own(self, person: str) -> list:
+        """Return this person's own exercises, still in use."""
+        return [each for each in EXERCISES.values()
+                if each.owner == person and not each.retired]
+
 
     def weights(self, person: str) -> dict[str, Chosen]:
         found = self.rows("SELECT * FROM weight WHERE person = ?", person)
@@ -265,12 +396,16 @@ class Store:
 
     # Sessions ---------------------------------------------------------------
 
-    def start(self, person: str, plan: Session, mix: int | None = None) -> int:
+    def start(
+        self, person: str, plan: Session, mix: int | None = None, view: str = ""
+    ) -> int:
+        """Start a session; ``view`` (list or timed) is how Today showed it, played that way."""
         self.discard_active(person)
+        laid_out = plan.as_dict() | ({"view": view} if view else {})
         return self.run(
             "INSERT INTO session (person, started, kind, title, plan, coach, mix)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            person, time.time(), plan.kind, plan.title, json.dumps(plan.as_dict()), VERSION, mix,
+            person, time.time(), plan.kind, plan.title, json.dumps(laid_out), VERSION, mix,
         )
 
     def active(self, person: str) -> sqlite3.Row | None:
@@ -320,7 +455,7 @@ class Store:
             person, start,
         )
 
-    # Built workouts -----------------------------------------------------------
+    # Saved workouts -----------------------------------------------------------
 
     def workouts(self, person: str, every: bool = False) -> list[dict]:
         """Return the saved workouts, and with ``every`` the one described just for now too."""
@@ -329,7 +464,7 @@ class Store:
             person, 0 if every else 1,
         )
         return [
-            dict(row) | {"blocks": json.loads(row["blocks"]), "talk": json.loads(row["talk"])}
+            dict(row) | {"talk": json.loads(row["talk"]), "parts": json.loads(row["parts"])}
             for row in found
         ]
 
@@ -377,29 +512,16 @@ class Store:
     def save_workout(self, person: str, workout: dict) -> None:
         self.run(
             # Changed by hand, so undoing Claude's last change would lose that: it goes.
-            "UPDATE workout SET name = ?, blocks = ?, counts = ?, mix = ?, reps = ?,"
-            " before = '' WHERE id = ? AND person = ?",
-            workout["name"], json.dumps(workout["blocks"]), workout["counts"], workout["mix"],
-            workout["reps"], workout["id"], person,
+            "UPDATE workout SET name = ?, counts = ?, mix = ?, reps = ?, circuit = ?,"
+            " parts = ?, before = '' WHERE id = ? AND person = ?",
+            workout["name"], workout["counts"], workout["mix"],
+            workout["reps"], workout.get("circuit", 0), json.dumps(workout.get("parts", [])),
+            workout["id"], person,
         )
 
-    def refine_workout(
-        self, person: str, workout: dict, blocks: list[dict], talk: list[dict]
-    ) -> None:
-        """Keep a change Claude made, and what was there before it."""
-        self.run(
-            "UPDATE workout SET blocks = ?, talk = ?, before = ? WHERE id = ? AND person = ?",
-            json.dumps(blocks), json.dumps(talk), json.dumps(workout["blocks"]), workout["id"],
-            person,
-        )
 
-    def undo_refine(self, person: str, workout: dict) -> None:
-        if workout["before"]:
-            self.run(
-                "UPDATE workout SET blocks = before, talk = ?, before = '' WHERE id = ?"
-                " AND person = ?",
-                json.dumps(workout["talk"][:-1]), workout["id"], person,
-            )
+    def rename_workout(self, person: str, number: int, name: str) -> None:
+        self.run("UPDATE workout SET name = ? WHERE id = ? AND person = ?", name, number, person)
 
     def save_talk(self, person: str, number: int, talk: list[dict]) -> None:
         self.run(
@@ -411,11 +533,6 @@ class Store:
         found = self.rows("SELECT * FROM prompt WHERE person = ? ORDER BY id DESC", person)
         return [dict(row) for row in found]
 
-    def save_prompt(self, person: str, words: str) -> None:
-        self.run("INSERT OR IGNORE INTO prompt (person, words) VALUES (?, ?)", person, words)
-
-    def delete_prompt(self, person: str, number: int) -> None:
-        self.run("DELETE FROM prompt WHERE id = ? AND person = ?", number, person)
 
     def delete_workout(self, person: str, number: int) -> None:
         self.run("DELETE FROM workout WHERE id = ? AND person = ?", number, person)
@@ -473,9 +590,6 @@ class Store:
     def mark_spotify_linked(self, person: str) -> None:
         self.run("UPDATE spotify SET linked = ? WHERE person = ?", time.time(), person)
 
-    def spotify_linked(self, person: str) -> dt.date | None:
-        found = self.rows("SELECT linked FROM spotify WHERE person = ?", person)
-        return local_day(found[0]["linked"]) if found else None
 
     # Heart rate ---------------------------------------------------------------
 
@@ -489,6 +603,41 @@ class Store:
 
     def keep_heart(self, session: int, bpm: int) -> None:
         self.run("INSERT OR REPLACE INTO heart VALUES (?, ?, ?)", session, int(time.time()), bpm)
+
+    def top_bpm(self, person: str) -> int:
+        """Return the highest heart rate seen in any of a person's workouts, or 0."""
+        row = self.rows("SELECT MAX(bpm) AS top FROM heart"
+                        " JOIN session ON session.id = heart.session WHERE session.person = ?",
+                        person)[0]
+        return row["top"] or 0
+
+    def reckon(self, person: str) -> None:
+        """Work out the calories of each finished workout not yet reckoned, with the weight
+        and age of today, once: a later change leaves them be. Without weight, year born and
+        sex, none are, until there are."""
+        setup = self.person(person)
+        if not (setup["body_kg"] and setup["born"] and setup["sex"] in energy.SEXES):
+            return
+        age = dt.date.today().year - setup["born"]
+        for session in self.rows("SELECT id, plan FROM session WHERE person = ?"
+                                 " AND ended IS NOT NULL AND reckoned = 0", person):
+            readings = self.heart_readings(session["id"])
+            kcal: tuple[float | None, float | None] = (None, None)
+            if len(readings) > 1:
+                items = json.loads(session["plan"])["items"]
+                cardio = {item["key"] for item in items if item["kind"] == "cardio"}
+                logged = self.rows("SELECT at, item FROM set_log WHERE session = ? ORDER BY at",
+                                   session["id"])
+                sets = [(row["at"], row["item"] in cardio) for row in logged]
+                kcal = energy.split(readings, sets, setup["body_kg"], age, setup["sex"],
+                                    all_cardio=bool(items) and len(cardio) == len(items))
+            self.run("UPDATE session SET kcal_cardio = ?, kcal_lifting = ?, reckoned = 1"
+                     " WHERE id = ?", *kcal, session["id"])
+
+    def heart_readings(self, session: int) -> list[tuple[int, int]]:
+        """Return a session's readings, (time, bpm), oldest first."""
+        beats = self.rows("SELECT at, bpm FROM heart WHERE session = ? ORDER BY at", session)
+        return [(beat["at"], beat["bpm"]) for beat in beats]
 
     def heart_summary(self, session: int) -> tuple[int, int] | None:
         """Return a session's average and highest heart rate."""
@@ -506,8 +655,9 @@ class Store:
         found = self.rows("SELECT * FROM item_state WHERE session = ?", session)
         return {row["item"]: dict(row) for row in found}
 
-    def apply_event(self, person: str, session: int, event: dict) -> None:
-        """Apply one change from the phone; the same one sent twice counts once."""
+    def apply_event(self, person: str, session: int, event: dict) -> bool:
+        """Apply one change from the phone; the same one sent twice counts once. Return whether
+        it was new."""
         with closing(self.connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
@@ -520,6 +670,7 @@ class Store:
             except BaseException:
                 db.execute("ROLLBACK")
                 raise
+            return bool(seen.rowcount)
 
     def history(self, person: str) -> dict[str, list[Performance]]:
         """Return every exercise's finished work, oldest first."""
@@ -548,8 +699,19 @@ class Store:
             )
             for item in json.loads(row["plan"])["items"]
         }
+        # A timed circuit's sets are seconds, not reps: they say nothing of the next weight.
+        timed = {
+            (row["id"], item["key"])
+            for row in self.rows(
+                "SELECT id, plan FROM session WHERE person = ? AND plan GLOB ?",
+                person, '*"timed": [1-9]*',
+            )
+            for item in json.loads(row["plan"])["items"] if item.get("timed")
+        }
         history: dict[str, list[Performance]] = {}
         for (started, session, item), sets in work.items():
+            if (session, item) in timed:
+                continue
             effort = efforts.get((session, item))
             reps = asked.get((session, item), 0)
             done = Performance(local_day(started), tuple(sets), effort, reps, started)
@@ -565,8 +727,7 @@ class Store:
             record["plan"] = json.loads(record["plan"])
             record["sets"] = [dict(each) for each in self.logged(row["id"])]
             record["items"] = list(self.states(row["id"]).values())
-            beats = self.rows("SELECT at, bpm FROM heart WHERE session = ? ORDER BY at", row["id"])
-            record["heart"] = [[beat["at"], beat["bpm"]] for beat in beats]
+            record["heart"] = [list(each) for each in self.heart_readings(row["id"])]
             sessions.append(record)
         return {
             "person": self.person(person),
@@ -617,6 +778,10 @@ def _apply(db: sqlite3.Connection, person: str, session: int, event: dict) -> No
             _set_state(db, session, item, "rir", max(0, min(4, int(event["value"]))))
         case "skip":
             _set_state(db, session, item, "skipped", 1)
+        case "unskip":
+            _set_state(db, session, item, "skipped", 0)
+        case "unrir":
+            _set_state(db, session, item, "rir", None)
         case "hurt":
             _set_state(db, session, item, "hurt", 1)
             row = db.execute("SELECT hurts FROM person WHERE name = ?", (person,)).fetchone()
@@ -643,7 +808,9 @@ def _apply(db: sqlite3.Connection, person: str, session: int, event: dict) -> No
             raise ValueError(f"unknown event {unknown!r}")
 
 
-def _set_state(db: sqlite3.Connection, session: int, item: str, field: str, value: int) -> None:
+def _set_state(
+    db: sqlite3.Connection, session: int, item: str, field: str, value: int | None
+) -> None:
     db.execute(
         f"INSERT INTO item_state (session, item, {field}) VALUES (?, ?, ?)"
         f" ON CONFLICT (session, item) DO UPDATE SET {field} = excluded.{field}",

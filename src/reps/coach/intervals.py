@@ -1,5 +1,8 @@
 """Work and rest for cardio, and the spin bike's rough levels."""
 
+import json
+from pathlib import Path
+
 # (seconds on, seconds off); the first is steady.
 STYLES = {
     "steady": (0, 0),
@@ -11,6 +14,16 @@ STYLES = {
     "60-120": (60, 120),
     "120-60": (120, 60),
 }
+# A class on one machine is a style too (routines.json): its parts, on that machine; elsewhere,
+# steady.
+ON_ONE_MACHINE = {
+    key: routine
+    for key, routine in json.loads(
+        (Path(__file__).parents[1] / "routines.json").read_text()
+    )["routines"].items()
+    if routine.get("one_machine")
+}
+STYLES |= {key: (0, 0) for key in ON_ONE_MACHINE}
 
 # The bike has no exact settings, so a level is how it feels.
 LEVELS = ("Easy", "Light", "Moderate", "Hard", "All out")
@@ -23,6 +36,9 @@ def clock(seconds: int) -> str:
 
 
 def style_name(style: str) -> str:
+    if style in ON_ONE_MACHINE:
+        routine = ON_ONE_MACHINE[style]
+        return f"{routine['name']} (class)"
     on, off = STYLES[style]
     return f"{clock(on)} on, {clock(off)} off" if on else "Steady"
 

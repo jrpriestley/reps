@@ -1,0 +1,991 @@
+{
+ "id": 0,
+ "title": "30/30 ride",
+ "items": [
+  {
+   "key": "bike",
+   "name": "30/30 ride",
+   "kind": "cardio",
+   "sets": [
+    [
+     4,
+     1800
+    ]
+   ],
+   "rest": 0,
+   "per_side": false,
+   "dumbbells": 0,
+   "why": "The class you picked.",
+   "cue": "Hard for the 30 s, then easy for the full 30 s.",
+   "last": "",
+   "work": 0,
+   "off": 0,
+   "incline": 0,
+   "reps": 0,
+   "music": null,
+   "timed": 0,
+   "group": 0,
+   "segments": [
+    {
+     "name": "Warm up",
+     "seconds": 320,
+     "load": 2,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": ""
+    },
+    {
+     "name": "Moderate",
+     "seconds": 130,
+     "load": 3,
+     "incline": 0,
+     "rest": false,
+     "hard": false,
+     "spm": "",
+     "count": ""
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 1 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 1 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 2 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 2 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 3 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 3 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 4 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 4 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 5 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 5 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 6 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 6 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 7 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 7 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 8 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 8 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 9 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 9 of 10"
+    },
+    {
+     "name": "Very hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 10 of 10"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 10 of 10"
+    },
+    {
+     "name": "Moderate",
+     "seconds": 195,
+     "load": 3,
+     "incline": 0,
+     "rest": false,
+     "hard": false,
+     "spm": "",
+     "count": ""
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 1 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 1 of 6"
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 2 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 2 of 6"
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 3 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 3 of 6"
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 4 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 4 of 6"
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 5 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 5 of 6"
+    },
+    {
+     "name": "Hard",
+     "seconds": 30,
+     "load": 4,
+     "incline": 0,
+     "rest": false,
+     "hard": true,
+     "spm": "",
+     "count": "Round 6 of 6"
+    },
+    {
+     "name": "Recovery",
+     "seconds": 30,
+     "load": 1,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": "Round 6 of 6"
+    },
+    {
+     "name": "Cool down",
+     "seconds": 195,
+     "load": 2,
+     "incline": 0,
+     "rest": true,
+     "hard": false,
+     "spm": "",
+     "count": ""
+    }
+   ],
+   "metres": 0,
+   "zone": "",
+   "change": 0,
+   "routine": "thirty-thirty",
+   "spm": "",
+   "loads": [],
+   "swappable": false,
+   "tone": "steady",
+   "levels": [
+    "Easy",
+    "Light",
+    "Moderate",
+    "Hard",
+    "All out"
+   ],
+   "pace": null,
+   "how": {
+    "steps": [
+     "Saddle about hip height when you stand beside it.",
+     "At the bottom of the pedal stroke your knee is slightly bent.",
+     "Handlebars where your shoulders stay relaxed.",
+     "Push smoothly, hips still."
+    ],
+    "watch": "Hips rocking (saddle too high) or sore knees (often too low).",
+    "photos": []
+   }
+  }
+ ],
+ "sets": [
+  {
+   "cid": "demo-0",
+   "item": "bike",
+   "n": 0,
+   "load": 4,
+   "amount": 1800
+  }
+ ],
+ "states": {},
+ "paused": false,
+ "style": "guided",
+ "timeline": [
+  {
+   "item": "bike",
+   "kind": "change",
+   "label": "Get ready",
+   "name": "30/30 ride",
+   "seconds": 15,
+   "detail": "Hard effort",
+   "count": "",
+   "log": null,
+   "hard": false
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Warm up",
+   "name": "Warm up",
+   "seconds": 320,
+   "detail": "Keep pedalling, light",
+   "count": "",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 2,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Moderate",
+   "name": "Moderate",
+   "seconds": 130,
+   "detail": "Moderate effort",
+   "count": "",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 3,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 1 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 1 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 2 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 2 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 3 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 3 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 4 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 4 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 5 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 5 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 6 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 6 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 7 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 7 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 8 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 8 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 9 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 9 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Very hard",
+   "name": "Very hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 10 of 10",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 10 of 10",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Moderate",
+   "name": "Moderate",
+   "seconds": 195,
+   "detail": "Moderate effort",
+   "count": "",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 3,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 1 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 1 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 2 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 2 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 3 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 3 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 4 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 4 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 5 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 5 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "work",
+   "label": "Hard",
+   "name": "Hard",
+   "seconds": 30,
+   "detail": "Hard effort",
+   "count": "Round 6 of 6",
+   "log": null,
+   "hard": true,
+   "setting": {
+    "load": 4,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Recovery",
+   "name": "Recovery",
+   "seconds": 30,
+   "detail": "Keep pedalling, easy",
+   "count": "Round 6 of 6",
+   "log": null,
+   "hard": false,
+   "setting": {
+    "load": 1,
+    "incline": 0
+   }
+  },
+  {
+   "item": "bike",
+   "kind": "rest",
+   "label": "Cool down",
+   "name": "Cool down",
+   "seconds": 195,
+   "detail": "Keep pedalling, light",
+   "count": "",
+   "log": {
+    "n": 0,
+    "load": 4,
+    "amount": 1800,
+    "incline": 0,
+    "last": true
+   },
+   "hard": false,
+   "setting": {
+    "load": 2,
+    "incline": 0
+   }
+  }
+ ],
+ "sounds": "off",
+ "awake": false
+}

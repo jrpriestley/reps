@@ -10,7 +10,7 @@ from reps.coach.progression import (
     replay,
     targets,
 )
-from reps.gym import DIAL_LOADS, Gym
+from reps.gym import DIAL_LOADS
 from reps.library import EXERCISES
 
 PRESS = EXERCISES["floor-press"]
@@ -72,6 +72,12 @@ def test_effort_not_given_never_raises_a_load():
     assert track_of([settled(30), ([(30, 18)] * 3, None)]).load == 30
 
 
+def test_reps_left_count_toward_the_next_load():
+    assert track_of([settled(30), ([(30, 13)] * 3, 3)]).load == 35
+    assert track_of([settled(30), ([(30, 13)] * 3, 2)]).load == 30
+    assert track_of([settled(30), ([(30, 14), (30, 14), (30, 12)], 3)]).load == 30
+
+
 def test_four_left_can_go_two_loads_up():
     assert track_of([settled(20), ([(20, 18)] * 3, 4)]).load == 25
 
@@ -96,6 +102,13 @@ def test_missing_after_a_step_asks_for_more_next_time():
 
 def test_a_changed_load_becomes_the_new_base():
     assert track_of([settled(30), ([(25, 10)] * 3, 2)]).load == 25
+
+
+def test_climbing_through_the_sets_follows_the_heaviest_done_for_the_range():
+    assert track_of([settled(25), ([(25, 10), (30, 9), (35, 8)], 2)]).load == 35
+    assert track_of([settled(25), ([(25, 10), (30, 9), (35, 6)], 2)]).load == 30
+    assert track_of([settled(25), ([(25, 6), (30, 5)], 0)]).load == 25  # none in range: lighter
+    assert track_of([settled(35), ([(35, 8), (35, 8), (30, 10)], 2)]).load == 35  # dropped last
 
 
 def test_a_bridge_grows_a_set_at_a_time_then_takes_the_load():
@@ -135,14 +148,6 @@ def test_the_heaviest_load_becomes_more_reps():
     assert track.ceiling and track.load == 52.5
     goal, _ = targets(PRESS, track, DIAL_LOADS, 8, 3)
     assert max(target.reps for target in goal) == 13
-
-
-def test_the_step_limit_caps_loads_by_body_weight():
-    press = EXERCISES["step-press"]
-    assert Gym().loads(press, None) == ()
-    assert max(Gym().loads(press, 80)) == 30  # 240 - 176 lb leaves 64 lb for two
-    assert max(Gym(300, True).loads(press, 80)) == 52.5
-    assert Gym().loads(press, 120) == ()
 
 
 def test_resting_one_exercise_while_training_is_not_time_off():

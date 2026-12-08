@@ -1,0 +1,314 @@
+{
+ "today": {
+  "source": "coach",
+  "title": "Core 3 of 3",
+  "minutes": 45
+ },
+ "chosen": "coach",
+ "classes": [],
+ "workouts": [
+  {
+   "id": 1,
+   "name": "Leg day",
+   "minutes": 45,
+   "about": "Goblet squat, Romanian deadlift, Rower, Hill climb",
+   "ready": true
+  },
+  {
+   "id": 2,
+   "name": "Push and pull",
+   "minutes": 45,
+   "about": "Floor press, Bent-over row",
+   "ready": true
+  }
+ ],
+ "create": {
+  "focuses": [
+   [
+    "full",
+    "Full body"
+   ],
+   [
+    "upper",
+    "Upper body"
+   ],
+   [
+    "lower",
+    "Lower body"
+   ],
+   [
+    "core",
+    "Core"
+   ]
+  ],
+  "efforts": [
+   [
+    "easy",
+    "Easy"
+   ],
+   [
+    "normal",
+    "Normal"
+   ],
+   [
+    "hard",
+    "Hard"
+   ]
+  ],
+  "minutes": [
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50,
+   55,
+   60
+  ],
+  "formats": [
+   [
+    "sets",
+    "Sets and reps"
+   ],
+   [
+    "timed",
+    "Timed circuit"
+   ]
+  ],
+  "machines": [
+   [
+    "",
+    "Auto (Rower)"
+   ],
+   [
+    "rower",
+    "Rower"
+   ],
+   [
+    "treadmill",
+    "Treadmill"
+   ],
+   [
+    "bike",
+    "Exercise bike"
+   ]
+  ],
+  "styles": [
+   [
+    "steady",
+    "Steady"
+   ],
+   [
+    "20-40",
+    "0:20 on, 0:40 off"
+   ],
+   [
+    "30-30",
+    "0:30 on, 0:30 off"
+   ],
+   [
+    "40-20",
+    "0:40 on, 0:20 off"
+   ],
+   [
+    "30-90",
+    "0:30 on, 1:30 off"
+   ],
+   [
+    "60-60",
+    "1:00 on, 1:00 off"
+   ],
+   [
+    "60-120",
+    "1:00 on, 2:00 off"
+   ],
+   [
+    "120-60",
+    "2:00 on, 1:00 off"
+   ],
+   [
+    "hiit",
+    "HIIT {cardio} (class)"
+   ],
+   [
+    "tabata",
+    "Tabata {cardio} (class)"
+   ],
+   [
+    "pyramid",
+    "Pyramid {cardio} (class)"
+   ],
+   [
+    "thirty-thirty",
+    "30/30 {cardio} (class)"
+   ],
+   [
+    "tempo",
+    "Tempo {cardio} (class)"
+   ]
+  ],
+  "areas": [
+   [
+    "full",
+    "Full body"
+   ],
+   [
+    "upper",
+    "Upper body"
+   ],
+   [
+    "lower",
+    "Lower body"
+   ],
+   [
+    "core",
+    "Core"
+   ]
+  ],
+  "cardio": [
+   [
+    "rower",
+    "Rower"
+   ],
+   [
+    "treadmill",
+    "Treadmill"
+   ],
+   [
+    "bike",
+    "Exercise bike"
+   ]
+  ],
+  "classes": [
+   [
+    "hiit",
+    "HIIT"
+   ],
+   [
+    "row-strength",
+    "Row + strength"
+   ],
+   [
+    "row-blocks",
+    "Row blocks"
+   ],
+   [
+    "tabata",
+    "Tabata"
+   ],
+   [
+    "pyramid",
+    "Pyramid"
+   ],
+   [
+    "thirty-thirty",
+    "30/30"
+   ],
+   [
+    "tempo",
+    "Tempo"
+   ]
+  ],
+  "class_info": [
+   {
+    "key": "hiit",
+    "name": "HIIT",
+    "kind": "intervals",
+    "about": "Hard and very hard efforts, with easy recoveries",
+    "mixed": false,
+    "minutes": 30,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": false
+   },
+   {
+    "key": "row-strength",
+    "name": "Row + strength",
+    "kind": "mixed",
+    "about": "Cardio, then a set for the body area you pick; eight times",
+    "mixed": true,
+    "minutes": 0,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": true
+   },
+   {
+    "key": "row-blocks",
+    "name": "Row blocks",
+    "kind": "mixed",
+    "about": "1000 m of cardio, then three exercises three times; three blocks",
+    "mixed": true,
+    "minutes": 0,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": true
+   },
+   {
+    "key": "tabata",
+    "name": "Tabata",
+    "kind": "intervals",
+    "about": "Three Tabatas: 20 s all out, 10 s easy, eight times",
+    "mixed": false,
+    "minutes": 20,
+    "machines": [
+     "bike",
+     "rower"
+    ],
+    "chooses": false
+   },
+   {
+    "key": "pyramid",
+    "name": "Pyramid",
+    "kind": "intervals",
+    "about": "Hard for 1, 2, 3, 2 and 1 minutes, easy between",
+    "mixed": false,
+    "minutes": 30,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": false
+   },
+   {
+    "key": "thirty-thirty",
+    "name": "30/30",
+    "kind": "intervals",
+    "about": "Ten 30 s sprints, then six hard 30 s",
+    "mixed": false,
+    "minutes": 30,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": false
+   },
+   {
+    "key": "tempo",
+    "name": "Tempo",
+    "kind": "endurance",
+    "about": "Two long blocks, comfortably hard",
+    "mixed": false,
+    "minutes": 30,
+    "machines": [
+     "bike",
+     "rower",
+     "treadmill"
+    ],
+    "chooses": false
+   }
+  ]
+ }
+}

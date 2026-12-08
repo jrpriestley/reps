@@ -1,0 +1,49 @@
+// The app's build settings, in one place rather than in the project file.
+
+PRODUCT_NAME = Reps
+INFOPLIST_KEY_CFBundleDisplayName = reps
+PRODUCT_BUNDLE_IDENTIFIER = io.github.jrpriestley.reps
+MARKETING_VERSION = 1.4.1
+CURRENT_PROJECT_VERSION = 1
+
+// The developer account's team (developer.apple.com, Membership details).
+DEVELOPMENT_TEAM = ABCDE12345
+CODE_SIGN_STYLE = Automatic
+
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+TARGETED_DEVICE_FAMILY = 1,2  // iPhone and iPad
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+SWIFT_VERSION = 6.0
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+SWIFT_APPROACHABLE_CONCURRENCY = YES
+
+GENERATE_INFOPLIST_FILE = YES
+// Merged with the generated keys: what they can't say (Spotify's URL scheme back to reps).
+INFOPLIST_FILE = Support/Info.plist
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
+// iPad upright either way up, the whole screen, as the phone: one column, never side by side.
+INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+INFOPLIST_KEY_UIRequiresFullScreen = YES
+INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES
+ENABLE_PREVIEWS = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+CLANG_ENABLE_MODULES = YES
+ALWAYS_SEARCH_USER_PATHS = NO
+
+// reps's own icon, the web's at 1024 (reps's web/icons.py).
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+// Only HTTPS to homehub: exempt, so TestFlight needn't ask each build.
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
+
+// Heart rate from HealthKit while a workout runs (its session keeps it going behind Safari).
+CODE_SIGN_ENTITLEMENTS = Support/Reps.entitlements
+INFOPLIST_KEY_NSHealthShareUsageDescription = reps reads your heart rate during a workout and sends it to homehub, where your workouts are kept.
+INFOPLIST_KEY_NSHealthUpdateUsageDescription = reps runs a workout session to read your heart rate live. It is thrown away afterwards: nothing is saved to Health.
+
+// homehub is on the home network: iOS asks once before an app may reach it.
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = reps talks to homehub, the house's own server, where your workouts are kept.
+
+// Where the app finds the frameworks it carries (Spotify's).
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks

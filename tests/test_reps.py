@@ -1,5 +1,4 @@
 import datetime as dt
-import json
 
 import pytest
 
@@ -72,10 +71,10 @@ def test_after_a_bridge_the_reps_are_built_back_not_missed():
     assert track.load == 7.5 and track.misses == 0
 
 
-def test_block_over_workout_over_person():
-    blocks = [{"options": ["curl"], "sets": 3, "reps": 6}, {"options": ["bent-row"], "sets": 3}]
+def test_a_parts_reps_over_the_workouts_over_the_persons():
+    parts = [{"exercise": "curl", "sets": 3, "reps": 6}, {"exercise": "bent-row", "sets": 3}]
     profile = Profile(equipment=frozenset(EQUIPMENT), reps=12)
-    curl, row = build(profile, "x", blocks, True, {}, TODAY).items
+    curl, row = build(profile, "x", parts, True, {}, TODAY).items
     assert (curl.reps, row.reps) == (6, 12)
 
 
@@ -102,16 +101,6 @@ def test_reps_out_of_range_are_not_plain():
 # On the page ----------------------------------------------------------------------
 
 
-def test_a_person_sets_their_usual(client, store):
-    client.set_up("al")
-    assert store.person("al")["reps"] == 0
-    assert "Reps per set" in client.get("/setup/goals")[1]
-    client.post("/setup/goals", {"goals": ["strength"], "reps": "12"})
-    assert store.profile("al", 45).reps == 12 and store.profile("bo", 45).reps == 0
-    client.post("/setup/goals", {"goals": ["strength"], "reps": "nonsense"})
-    assert store.profile("al", 45).reps == 0
-
-
 def made(client):
     client.set_up("al")
     base = client.post("/workouts", {"name": "Mine"})[0].headers["Location"]
@@ -119,41 +108,3 @@ def made(client):
     return base
 
 
-def test_a_workout_and_a_block_set_their_own(client, store):
-    base = made(client)
-    client.post(f"{base}/settings", {"name": "Mine", "mix": "", "reps": "10"})
-    assert "10 reps" in client.get(base)[1]
-    client.post(f"{base}/block/0", {"sets": "3", "reps": "8", "save": "1"})
-    assert "3 × 8" in client.get(base)[1]
-    client.post(f"{base}/block/0", {"sets": "3", "reps": "0", "save": "1"})
-    assert store.workouts("al")[0]["blocks"][0]["reps"] == 0
-    client.post("/pick", {"workout": base.rsplit("/", 1)[1]})
-    client.post(f"{base}/start", {})
-    session = json.loads(client.get("/api/session")[1])
-    assert {count for _, count in session["items"][0]["sets"]} == {10}
-    swapped = client.api("/api/swap", {"session": session["id"], "item": "curl"})[1]
-    assert swapped["items"][0]["reps"] == 10
-
-
-def test_left_alone_says_what_it_will_be(client):
-    base = made(client)
-    here = f"{base}/block/0"
-    assert "Coach&#x27;s choice" in client.get(here)[1]
-    client.post("/setup/goals", {"goals": ["strength"], "reps": "12"})
-    assert "12 (my usual)" in client.get(here)[1]
-    assert "12 (my usual)" in client.get(f"{base}/settings")[1]
-    assert "12 (my usual)" in client.get("/generate")[1]
-    client.post(f"{base}/settings", {"name": "Mine", "mix": "", "reps": "10"})
-    assert "10 (this workout&#x27;s)" in client.get(here)[1]
-
-
-def test_history_remembers_what_was_asked(client, store):
-    base = made(client)
-    client.post(f"{base}/block/0", {"sets": "3", "reps": "8", "save": "1"})
-    client.post(f"{base}/start", {})
-    session = json.loads(client.get("/api/session")[1])["id"]
-    event = {"cid": "reps-0001", "type": "set", "item": "curl", "n": 0, "load": 15, "amount": 8}
-    client.api("/api/events", {"session": session, "events": [event]})
-    store.finish(session)
-    (done,) = store.history("al")["curl"]
-    assert done.reps == 8

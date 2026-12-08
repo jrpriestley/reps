@@ -1,0 +1,997 @@
+{
+ "kinds": [
+  {
+   "key": "squat",
+   "label": "Squat",
+   "exercises": [
+    {
+     "key": "goblet-squat",
+     "name": "Goblet squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "front-squat",
+     "name": "Dumbbell front squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "air-squat",
+     "name": "Air squat",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "sumo-squat",
+     "name": "Sumo squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "jump-squat",
+     "name": "Jump squat",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "wall-sit",
+     "name": "Wall sit",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "thruster",
+     "name": "Thruster",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "squat-jack",
+     "name": "Squat jack",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-double-leg-butt-kick",
+     "name": "Double leg butt kick",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-dumbbell-squat",
+     "name": "Dumbbell squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-fast-skipping",
+     "name": "Fast skipping",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-knee-tuck-jump",
+     "name": "Knee tuck jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-plie-dumbbell-squat",
+     "name": "Plie dumbbell squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-rocket-jump",
+     "name": "Rocket jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-single-leg-butt-kick",
+     "name": "Single leg butt kick",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-dumbbell-calf-raise",
+     "name": "Standing dumbbell calf raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-long-jump",
+     "name": "Standing long jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-star-jump",
+     "name": "Star jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "hinge",
+   "label": "Hinge",
+   "exercises": [
+    {
+     "key": "romanian-deadlift",
+     "name": "Romanian deadlift",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "deadlift",
+     "name": "Dumbbell deadlift",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "one-leg-deadlift",
+     "name": "One-leg deadlift",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "glute-bridge",
+     "name": "Glute bridge",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "swing",
+     "name": "Dumbbell swing",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "good-morning",
+     "name": "Good morning",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "one-leg-bridge",
+     "name": "One-leg glute bridge",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-dumbbell-clean",
+     "name": "Dumbbell clean",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-glute-kickback",
+     "name": "Glute kickback",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "lunge",
+   "label": "Lunge",
+   "exercises": [
+    {
+     "key": "split-squat",
+     "name": "Split squat",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "bodyweight-lunge",
+     "name": "Reverse lunge",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "dumbbell-lunge",
+     "name": "Dumbbell reverse lunge",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "walking-lunge",
+     "name": "Walking lunge",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "side-lunge",
+     "name": "Side lunge",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "curtsy-lunge",
+     "name": "Curtsy lunge",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "skater-hop",
+     "name": "Skater hop",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-lateral-bound",
+     "name": "Lateral bound",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-scissors-jump",
+     "name": "Scissors jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-split-jump",
+     "name": "Split jump",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "hpush",
+   "label": "Push",
+   "exercises": [
+    {
+     "key": "floor-press",
+     "name": "Floor press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "tower-push-up",
+     "name": "Push-up on the tower",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "slow-push-up",
+     "name": "Slow push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "push-up",
+     "name": "Push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "floor-fly",
+     "name": "Floor fly",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "close-push-up",
+     "name": "Close-grip push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-clock-push-up",
+     "name": "Clock push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-close-grip-push-up-off-of-a-dumbbell",
+     "name": "Close-grip push-up off of a dumbbell",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-dips---triceps-version",
+     "name": "Dips, triceps version",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-plyo-push-up",
+     "name": "Plyo push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-push-up-to-side-plank",
+     "name": "Push up to side plank",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-push-up-wide",
+     "name": "Push-up wide",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-single-arm-push-up",
+     "name": "Single-arm push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "vpush",
+   "label": "Overhead push",
+   "exercises": [
+    {
+     "key": "shoulder-press",
+     "name": "Standing shoulder press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "pike-push-up",
+     "name": "Pike push-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "arnold-press",
+     "name": "Arnold press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "one-arm-press",
+     "name": "One-arm press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "push-press",
+     "name": "Push press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-handstand-push-ups",
+     "name": "Handstand push-ups",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-see-saw-press-alternating-side-press",
+     "name": "See-saw press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-alternating-dumbbell-press",
+     "name": "Standing alternating dumbbell press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-palms-in-dumbbell-press",
+     "name": "Standing palms-in dumbbell press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "pull",
+   "label": "Pull",
+   "exercises": [
+    {
+     "key": "one-arm-row",
+     "name": "One-arm row",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "bent-row",
+     "name": "Bent-over row",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "prone-raise",
+     "name": "Prone Y-raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "reverse-fly",
+     "name": "Reverse fly",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "pullover",
+     "name": "Dumbbell pullover",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "superman",
+     "name": "Superman",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-bent-over-two-dumbbell-row-with-palms-in",
+     "name": "Bent over two-dumbbell row with palms in",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "core",
+   "label": "Core",
+   "exercises": [
+    {
+     "key": "knee-raise",
+     "name": "Knee raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "leg-raise",
+     "name": "Leg raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "slow-leg-raise",
+     "name": "Slow leg raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "dead-bug",
+     "name": "Dead bug",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "plank",
+     "name": "Plank",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "side-plank",
+     "name": "Side plank",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "russian-twist",
+     "name": "Russian twist",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "bird-dog",
+     "name": "Bird dog",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "hollow-hold",
+     "name": "Hollow hold",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "bicycle-crunch",
+     "name": "Bicycle crunch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "mountain-climber",
+     "name": "Mountain climber",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "burpee",
+     "name": "Burpee",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "bear-crawl",
+     "name": "Bear crawl",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "woodchop",
+     "name": "Dumbbell woodchop",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "halo",
+     "name": "Dumbbell halo",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "weighted-crunch",
+     "name": "Weighted crunch",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "side-bend",
+     "name": "Dumbbell side bend",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "weighted-twist",
+     "name": "Weighted Russian twist",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "dumbbell-dead-bug",
+     "name": "Dumbbell dead bug",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "crunch",
+     "name": "Crunch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "reverse-crunch",
+     "name": "Reverse crunch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "sit-up",
+     "name": "Sit-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "v-up",
+     "name": "V-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "toe-touch",
+     "name": "Toe touch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "heel-tap",
+     "name": "Heel tap",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "flutter-kick",
+     "name": "Flutter kicks",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "shoulder-tap",
+     "name": "Plank shoulder tap",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "plank-up-down",
+     "name": "Plank up-down",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "side-knee-raise",
+     "name": "Side knee raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-bent-knee-hip-raise",
+     "name": "Bent-knee hip raise",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-bottoms-up",
+     "name": "Bottoms up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-butt-ups",
+     "name": "Butt-ups",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-cross-body-crunch",
+     "name": "Cross-body crunch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-crunch---hands-overhead",
+     "name": "Crunch, hands overhead",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-elbow-to-knee",
+     "name": "Elbow to knee",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-frog-sit-ups",
+     "name": "Frog sit-ups",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-jackknife-sit-up",
+     "name": "Jackknife sit-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-janda-sit-up",
+     "name": "Janda sit-up",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-leg-pull-in",
+     "name": "Leg pull-in",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-oblique-crunches",
+     "name": "Oblique crunches",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-oblique-crunches---on-the-floor",
+     "name": "Oblique crunches, on the floor",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-spider-crawl",
+     "name": "Spider crawl",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-tuck-crunch",
+     "name": "Tuck crunch",
+     "icon": "body",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  },
+  {
+   "key": "arms",
+   "label": "Arms",
+   "exercises": [
+    {
+     "key": "curl",
+     "name": "Curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "triceps-press",
+     "name": "Lying triceps press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "lateral-raise",
+     "name": "Lateral raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "hammer-curl",
+     "name": "Hammer curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "overhead-triceps",
+     "name": "Overhead triceps extension",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "kickback",
+     "name": "Triceps kickback",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "front-raise",
+     "name": "Front raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "shrug",
+     "name": "Shrug",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": false
+    },
+    {
+     "key": "fedb-alternating-deltoid-raise",
+     "name": "Alternating deltoid raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-cross-body-hammer-curl",
+     "name": "Cross body hammer curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-cuban-press",
+     "name": "Cuban press",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-dumbbell-one-arm-upright-row",
+     "name": "Dumbbell one-arm upright row",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-dumbbell-raise",
+     "name": "Dumbbell raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-dumbbell-scaption",
+     "name": "Dumbbell scaption",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-front-two-dumbbell-raise",
+     "name": "Front two-dumbbell raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-side-laterals-to-front-raise",
+     "name": "Side laterals to front raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-single-dumbbell-raise",
+     "name": "Single dumbbell raise",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-bent-over-one-arm-dumbbell-triceps-extension",
+     "name": "Standing bent-over one-arm dumbbell triceps extension",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-bent-over-two-arm-dumbbell-triceps-extension",
+     "name": "Standing bent-over two-arm dumbbell triceps extension",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-concentration-curl",
+     "name": "Standing concentration curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-dumbbell-reverse-curl",
+     "name": "Standing dumbbell reverse curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-dumbbell-straight-arm-front-delt-raise-above-head",
+     "name": "Standing dumbbell straight-arm front delt raise above head",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-dumbbell-upright-row",
+     "name": "Standing dumbbell upright row",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-inner-biceps-curl",
+     "name": "Standing inner-biceps curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-standing-one-arm-dumbbell-triceps-extension",
+     "name": "Standing one-arm dumbbell triceps extension",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    },
+    {
+     "key": "fedb-zottman-curl",
+     "name": "Zottman curl",
+     "icon": "lift",
+     "tone": "lifting",
+     "listed": true
+    }
+   ]
+  }
+ ]
+}

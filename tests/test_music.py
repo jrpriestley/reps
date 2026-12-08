@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 
@@ -16,8 +17,7 @@ def item(key, kind="load", sets=2):
     return {"key": key, "kind": kind, "sets": [[10, 8]] * sets}
 
 
-SESSION = [item("squat"), item("rower", "cardio", 1), item("finisher-bike", "cardio", 1),
-           item("flow", "cardio", 1)]
+SESSION = [item("squat"), item("rower", "cardio", 1), item("finisher-bike", "cardio", 1)]
 
 
 @pytest.mark.parametrize(
@@ -29,8 +29,7 @@ SESSION = [item("squat"), item("rower", "cardio", 1), item("finisher-bike", "car
      ({}, {"squat": {"skipped": 1}}, "steady"),
      ({"squat": 2, "rower": 1}, {"squat": {"rir": 2}}, "flatout"),
      ({"squat": 2, "rower": 1, "finisher-bike": 1}, {"squat": {"rir": 2}}, "cooldown"),
-     ({"squat": 2, "rower": 1, "finisher-bike": 1, "flow": 1}, {"squat": {"rir": 0}},
-      "cooldown")],
+     ({"squat": 2, "rower": 1, "finisher-bike": 1}, {"squat": {"rir": 0}}, "cooldown")],
 )
 def test_the_stage_follows_the_session(sets, states, stage):
     assert stage_of(SESSION, sets, states) == stage
@@ -68,9 +67,9 @@ def scene(monkeypatch):
     spotify = FakeSpotify()
     leader = Conductor(spotify)
 
-    def follow(stage, playing=True, session=1, mix=MIX, device=""):
+    def follow(stage, playing=True, session=1, mix=MIX, device="", on=""):
         wanted = playlist_for(mix, stage, session)
-        return leader.follow("al", session, stage, wanted, playing, device)
+        return leader.follow("al", session, stage, wanted, playing, device, on)
 
     return follow, spotify, now
 
@@ -87,6 +86,19 @@ def test_a_single_playlist_starts_once(scene):
     for stage in ("warmup", "lifting", "flatout", "cooldown"):
         follow(stage, mix={"all": [EASY]})
     assert spotify.played == ["easy"]
+
+
+def test_a_playlist_already_playing_is_not_started_over(scene):
+    follow, spotify, now = scene
+    spotify.trouble = NoDeviceError()  # the phone's Spotify still waking
+    follow("warmup", playing=False)
+    spotify.trouble = None
+    now[0] += module.DEVICE_RETRY_SECONDS  # the phone's app has started it meanwhile
+    assert follow("warmup", on=EASY["uri"]) == ""
+    follow("lifting", on=EASY["uri"])
+    assert spotify.played == []
+    follow("flatout", on=EASY["uri"])  # a stage wanting another playlist still changes it
+    assert spotify.played == ["fast"]
 
 
 def test_music_they_stopped_stays_stopped_until_they_resume(scene):
@@ -267,114 +279,11 @@ def app(server, monkeypatch):
 
 
 def built(client, name="Gym"):
-    base = client.post("/music", {"name": name})[0].headers["Location"]
-    client.post(f"{base}/all", {"add": EASY["uri"]})
-    client.post(f"{base}/flatout", {"add": FAST["uri"]})
-    return base
-
-
-def test_a_mix_is_built_saved_and_used(client, app, store):
-    client.set_up()
-    base = built(client)
-    page = client.get(base)[1]
-    assert "easy" in page and "fast" in page and "Same as" in page
-    assert "List 9" in client.get(f"{base}/all/add")[1]
-    client.post("/music/usual", {"mix": base.split("/")[-1]})
-    assert '<span class="pill ok">On</span>' in client.get("/music")[1]
-    client.post("/start", {})
-    client.get("/api/music")
-    assert app.played == [("al", EASY["uri"])] * 2  # on choosing it, and as the session began
-
-
-def test_music_is_off_until_chosen_and_can_be_turned_off(client, app):
-    client.set_up()
-    base = built(client)
-    client.post("/start", {})
-    client.get("/api/music")
-    assert app.played == []
-    client.post("/music/usual", {"mix": base.split("/")[-1]})
-    client.post("/music/usual", {"mix": ""})
-    assert "Music off" not in client.get("/music")[1]
-
-
-def test_a_workout_can_have_its_own_mix_or_none(client, app, store):
-    client.set_up()
-    number = int(built(client).split("/")[-1])
-    workout = store.add_workout("al", "Row")
-    client.post(f"/workouts/{workout}/settings", {"name": "Row", "mix": str(number)})
-    assert store.mix_for("al", store.workout("al", workout)) == number
-    client.post("/music/usual", {"mix": str(number)})
-    client.post(f"/workouts/{workout}/settings", {"name": "Row", "mix": "off"})
-    assert store.mix_for("al", store.workout("al", workout)) is None
-    client.post(f"/workouts/{workout}/settings", {"name": "Row", "mix": "999"})
-    assert store.mix_for("al", store.workout("al", workout)) == number
-    client.post(f"/music/{number}/delete")
-    assert store.mix_for("al") is None
-
-
-def test_only_the_persons_own_playlists_go_in_three_to_a_stage(client, app, store):
-    client.set_up()
-    base = built(client)
-    client.post(f"{base}/all", {"add": "spotify:playlist:stranger"})
-    for n in range(5):
-        client.post(f"{base}/all", {"add": f"spotify:playlist:{n}"})
-    stages = store.mix("al", int(base.split("/")[-1]))["stages"]
-    assert [each["name"] for each in stages["all"]] == ["easy", "List 0", "List 1"]
-    client.post(f"{base}/all", {"drop": EASY["uri"]})
-    assert len(store.mix("al", int(base.split("/")[-1]))["stages"]["all"]) == 2
-    assert client.get(f"{base}/nonsense")[0].status == 404
-
-
-def test_mixes_are_each_persons_own(client, other, app, store):
-    client.set_up("al")
-    base = built(client)
-    other.set_up("bo")
-    assert other.get(base)[0].status == 404
-    assert other.post(f"{base}/all", {"add": FAST["uri"]})[0].status == 404
-    assert other.post(f"{base}/delete")[0].status == 404
-    other.post("/music/usual", {"mix": base.split("/")[-1]})
-    assert store.person("bo")["mix"] is None
-
-
-def test_a_link_is_pasted_into_a_stage(client, app, store, monkeypatch):
-    client.set_up()
-    base = built(client)
-    found = {"uri": NAMED, "name": "Most Played"}
-    known = {LINK: found}
-    monkeypatch.setattr(app.spotify, "playlist", lambda _who, link: known.get(link))
-    where = client.post(f"{base}/flatout", {"link": LINK})[0].headers["Location"]
-    assert where == f"{base}/flatout"
-    assert "Most Played" in client.get(f"{base}/flatout")[1]
-    where = client.post(f"{base}/flatout", {"link": "nonsense"})[0].headers["Location"]
-    assert "open that" in client.get(where)[1]
-    stages = store.mix("al", int(base.split("/")[-1]))["stages"]
-    assert [each["name"] for each in stages["flatout"]] == ["fast", "Most Played"]
-
-
-def test_a_device_is_chosen_from_those_showing(client, app, store, monkeypatch):
-    client.set_up()
-    gym = {"id": "1", "name": "Gym", "active": False}
-    monkeypatch.setattr(app.spotify, "devices", lambda _who: [gym])
-    assert "Use this" in client.get("/spotify/devices")[1]
-    client.post("/spotify/devices", {"device": "Stranger"})
-    assert store.person("al")["speaker"] == ""
-    client.post("/spotify/devices", {"device": "Gym"})
-    assert store.person("al")["speaker"] == "Gym"
-    assert "Music starts on Gym" in client.get("/spotify")[1]
-    monkeypatch.setattr(app.spotify, "devices", lambda _who: [])
-    assert "Not showing now" in client.get("/spotify/devices")[1]
-    client.post("/spotify/devices", {"device": ""})
-    assert store.person("al")["speaker"] == ""
-
-
-def test_an_old_link_is_asked_to_link_again(client, app, monkeypatch):
-    client.set_up()
-
-    def refuse(_who):
-        raise RefusedError
-
-    monkeypatch.setattr(app.spotify, "devices", refuse)
-    assert "Link again" in client.get("/spotify/devices")[1]
+    """A mix made in the app: a whole-session playlist, and a flat-out one."""
+    number = client.api("/api/mixes", {"name": name})[1]["id"]
+    client.api(f"/api/mixes/{number}/all", {"add": EASY["uri"]})
+    client.api(f"/api/mixes/{number}/flatout", {"add": FAST["uri"]})
+    return f"/music/{number}"
 
 
 # The widget -------------------------------------------------------------------
@@ -401,15 +310,6 @@ def press(client, action, **more):
 def song(playing):
     return {"title": "Song", "by": "One", "link": "https://open.spotify.com/track/1", "art": "",
             "playing": playing}
-
-
-def test_every_screen_has_the_widget(client, player):
-    client.set_up()
-    for path in ("/", "/week", "/history", "/me", "/workouts", "/music", "/heart", "/setup/goals"):
-        page = client.get(path)[1]
-        assert "data-music" in page and "/music.js" in page, path
-    client.post("/start", {})
-    assert "/music.js" in client.get("/session")[1]
 
 
 def test_only_a_changed_song_is_waited_for(client, player):
@@ -450,23 +350,6 @@ def test_play_with_nothing_on_starts_the_mix(client, player):
     assert player.played == [("al", EASY["uri"])] * 2 and player.commands == []
 
 
-def test_play_in_a_session_starts_its_stage_again(client, player):
-    client.set_up()
-    press(client, "mix", mix=int(built(client).split("/")[-1]))
-    client.post("/start", {})
-    client.get("/api/music")
-    press(client, "toggle")
-    assert player.played == [("al", EASY["uri"])] * 3  # chosen, session begun, pressed
-
-
-def test_choosing_a_mix_mid_session_changes_the_music(client, player):
-    client.set_up()
-    client.post("/start", {})
-    assert press(client, "mix", mix=int(built(client).split("/")[-1]))[1]["mix"]["name"] == "Gym"
-    assert player.played == [("al", EASY["uri"])]
-    assert press(client, "mix", mix=None)[1]["mix"] is None
-
-
 def test_a_mix_that_is_not_theirs_is_ignored(client, other, player):
     client.set_up("al")
     number = int(built(client).split("/")[-1])
@@ -489,6 +372,24 @@ def test_the_widget_says_what_went_wrong(client, player, monkeypatch, trouble, n
     assert press(client, "next")[1]["note"] == note
 
 
+def test_a_phone_spotify_cant_see_says_so_and_start_tries_again(client, player, monkeypatch):
+    client.set_up()
+    number = int(built(client).split("/")[-1])
+    press(client, "mix", mix=number)
+    played = list(player.played)
+
+    def unseen(_who, _uri, _device=""):
+        raise NoDeviceError
+
+    found = player.spotify.play
+    monkeypatch.setattr(player.spotify, "play", unseen)
+    answer = press(client, "toggle")[1]
+    assert answer["unseen"] is True and answer["note"] == OPEN_SPOTIFY
+    monkeypatch.setattr(player.spotify, "play", found)  # the app opened: the phone shows
+    answer = press(client, "start")[1]  # back from opening Spotify on the phone
+    assert answer["unseen"] is False and player.played[len(played):] == [("al", EASY["uri"])]
+
+
 @pytest.mark.parametrize("sent", [{"action": "dance"}, {}, {"action": "mix", "mix": "x"}])
 def test_odd_controls_are_refused(client, player, sent):
     client.set_up()
@@ -503,45 +404,6 @@ def test_the_widget_needs_sign_in_and_its_own_site(client, player):
     assert response.status == 403 and player.commands == []
 
 
-def test_choosing_a_mix_starts_it_on_the_chosen_device(client, player, store, monkeypatch):
-    client.set_up()
-    started = []
-    monkeypatch.setattr(
-        player.spotify, "play", lambda _who, uri, device="": started.append((uri, device))
-    )
-    store.save_person("al", speaker="Office")
-    number = int(built(client).split("/")[-1])
-    press(client, "mix", mix=number)
-    client.post("/music/usual", {"mix": str(number)})
-    assert started == [(EASY["uri"], "Office")] * 2
-    press(client, "mix", mix=None)
-    assert len(started) == 2
-
-
-def test_a_mix_that_cannot_start_says_why(client, player, store, monkeypatch):
-    client.set_up()
-
-    def missing(*_):
-        raise NoDeviceError
-
-    monkeypatch.setattr(player.spotify, "play", missing)
-    store.save_person("al", speaker="Office")
-    number = built(client).split("/")[-1]
-    where = client.post("/music/usual", {"mix": number})[0].headers["Location"]
-    assert "t see Office" in client.get(where)[1]
-
-
-def test_choosing_a_device_moves_what_is_playing(client, player, store, monkeypatch):
-    client.set_up()
-    office = {"id": "1", "name": "Office", "active": False}
-    monkeypatch.setattr(player.spotify, "devices", lambda _who: [office])
-    client.post("/spotify/devices", {"device": "Office"})
-    assert player.commands == []
-    player.song = song(True)
-    client.post("/spotify/devices", {"device": "Office"})
-    assert player.commands == ["to Office"] and store.person("al")["speaker"] == "Office"
-
-
 def test_moving_finds_the_device_and_leaves_an_active_one_alone():
     def listing(active):
         return json.dumps({"devices": [{"id": "7", "name": "Gym", "is_active": active}]}).encode()
@@ -553,3 +415,73 @@ def test_moving_finds_the_device_and_leaves_an_active_one_alone():
     sent = []
     service([(200, listing(True), {})], sent).move("al", "Gym")
     assert len(sent) == 2
+
+
+def test_the_app_is_told_what_to_wake_spotify_with(client, player):
+    """The app wakes Spotify on the phone itself (App Remote) with the playlist wanted."""
+    client.set_up()
+    number = int(built(client).split("/")[-1])
+    press(client, "mix", mix=number)
+    music = json.loads(client.get("/api/music")[1])
+    assert music["client_id"] and music["wanted"]["uri"].startswith("spotify:playlist:")
+
+
+@pytest.fixture
+def workout(client, player, monkeypatch):
+    """A workout under way with music playing; the pretend token says Spotify is linked."""
+    monkeypatch.setattr(player, "later", lambda work: work())  # at once, to be seen
+    monkeypatch.setattr(player.store, "spotify_token", lambda _who: "token")
+    client.set_up()
+    client.api("/api/start", {})
+    player.song = {"title": "Song", "by": "Band", "art": "", "playing": True, "length": 200,
+                   "at": 10}
+    return json.loads(client.get("/api/session")[1])["id"]
+
+
+def moved(client, session, kind, at, cid):
+    return client.api("/api/events", {"session": session, "events": [
+        {"cid": f"music-{cid:04}", "type": kind, "at": at}]})
+
+
+def test_music_pauses_and_resumes_with_the_workout(client, player, workout):
+    """Music pauses with the workout and plays again as it resumes."""
+    moved(client, workout, "pause", time.time(), 1)
+    assert player.commands == ["pause"]
+    player.song = player.song | {"playing": False}
+    moved(client, workout, "resume", time.time(), 2)
+    assert player.commands == ["pause", "resume"]
+
+
+def test_resume_plays_only_what_a_pause_stopped(client, player, workout):
+    player.song = player.song | {"playing": False}
+    moved(client, workout, "pause", time.time(), 1)
+    moved(client, workout, "resume", time.time(), 2)
+    assert player.commands == []  # nothing was playing: nothing is started
+
+
+def test_a_pause_sent_late_leaves_the_music_alone(client, player, workout):
+    moved(client, workout, "pause", time.time() - 3600, 1)  # the phone was offline
+    assert player.commands == []
+
+
+def test_finishing_or_discarding_stops_the_music(client, player, workout):
+    client.api("/api/discard", {"session": workout})
+    assert player.commands == ["pause"]
+
+
+def test_a_paused_workout_doesnt_start_its_music_again(client, player, workout, monkeypatch):
+    played = []
+    monkeypatch.setattr(player.conductor, "follow", lambda *args: played.append(args) or "")
+    moved(client, workout, "pause", time.time(), 1)
+    client.get("/api/music")
+    assert played == []
+
+
+def test_a_pause_sent_again_leaves_the_music_alone(client, player, workout):
+    """The phone sends an event again when unsure it arrived: only the first moves the music."""
+    pause = {"cid": "music-0001", "type": "pause", "at": time.time()}
+    client.api("/api/events", {"session": workout, "events": [pause]})
+    moved(client, workout, "resume", time.time(), 2)
+    player.commands.clear()
+    client.api("/api/events", {"session": workout, "events": [pause]})  # sent again
+    assert player.commands == []

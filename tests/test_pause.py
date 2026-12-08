@@ -10,7 +10,7 @@ HOUR = 3600
 def session(client, store):
     """A session begun an hour ago."""
     client.set_up()
-    client.post("/start", {})
+    client.api("/api/start", {})
     number = json.loads(client.get("/api/session")[1])["id"]
     store.run("UPDATE session SET started = started - ? WHERE id = ?", HOUR, number)
     return number
@@ -23,23 +23,6 @@ def tell(client, session, kind, at, cid):
 
 def paused(store, session):
     return store.session("al", session)["paused"]
-
-
-def test_paused_time_is_left_out(client, store, session):
-    now = time.time()
-    assert tell(client, session, "pause", now - 1800, 1) == 200
-    assert json.loads(client.get("/api/session")[1])["paused"] is True
-    tell(client, session, "resume", now - 600, 2)
-    assert json.loads(client.get("/api/session")[1])["paused"] is False
-    assert paused(store, session) == pytest.approx(1200)
-    first = json.loads(client.get("/api/session")[1])["items"][0]
-    event = {"cid": "pause-set1", "type": "set", "item": first["key"], "n": 0, "load": 0,
-             "amount": 8}
-    client.api("/api/events", {"session": session, "events": [event]})
-    client.api("/api/events", {"session": session, "events": [
-        {"cid": "pause-end1", "type": "finish"}]})
-    page = client.get(f"/history/{session}")[1]
-    assert ">40<" in page
 
 
 def test_the_same_event_twice_counts_once(client, store, session):

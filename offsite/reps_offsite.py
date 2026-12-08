@@ -1,4 +1,4 @@
-"""Copies of the database and the git repos, encrypted on homehub and kept in Proton Drive.
+"""Copies of the database, the git repos and telly's state, encrypted and kept in Proton Drive.
 
 Two jobs, so that Proton's program never sees anything readable:
 
@@ -9,6 +9,7 @@ To get one back, download it from Proton and, with the passphrase (the README sa
 
     gpg -d reps-20261125.db.gz.gpg | gunzip > reps.db
     gpg -d code-20261125.tar.gz.gpg | tar xz
+    gpg -d telly-20261125.tar.gz.gpg | tar xz
 """
 
 import datetime as dt
@@ -27,10 +28,13 @@ from pathlib import Path
 BACKUPS = Path("/var/lib/reps/backups")
 REPOS = Path("/home/user/git")
 OUTBOX = Path("/var/lib/reps-outbox")
+# telly's settings and what it has learnt (favourites, numbers, watching, schedules).
+TELLY = (Path("/etc/telly"), Path("/var/lib/telly"))
+TELLY_SKIPPED = {"app", "catalog.json", "state.lock"}  # rebuilt or republished
 DRIVE = "/opt/reps-offsite/proton-drive"
 FOLDER = "homehub-backups"
-KEPT = {"reps": 30, "code": 8}
-NAME = re.compile(r"(reps|code)-\d{8}\.(db|tar)\.gz\.gpg")
+KEPT = {"reps": 30, "code": 8, "telly": 14}
+NAME = re.compile(r"(reps|code|telly)-\d{8}\.(db|tar)\.gz\.gpg")
 PATIENCE = 600  # seconds for one command of Proton's
 
 
@@ -76,7 +80,18 @@ def tarred(repos: Path) -> bytes:
     return held.getvalue()
 
 
-def pack(backups: Path, repos: Path, outbox: Path, passphrase: Path, today: dt.date) -> None:
+def tarred_folders(folders: tuple[Path, ...], skipped: set[str]) -> bytes:
+    held = io.BytesIO()
+    with tarfile.open(fileobj=held, mode="w:gz") as tar:
+        for folder in folders:
+            if folder.is_dir():
+                tar.add(folder, arcname=folder.relative_to(folder.anchor),
+                        filter=lambda info: None if Path(info.name).name in skipped else info)
+    return held.getvalue()
+
+
+def pack(backups: Path, repos: Path, outbox: Path, passphrase: Path, today: dt.date,
+         telly: tuple[Path, ...] = ()) -> None:
     newest = max(backups.glob("reps-*.db"))
     place(outbox, f"reps-{today:%Y%m%d}.db.gz.gpg",
           encrypt(gzip.compress(newest.read_bytes()), passphrase))
@@ -85,6 +100,9 @@ def pack(backups: Path, repos: Path, outbox: Path, passphrase: Path, today: dt.d
     if not packed.exists() or packed.read_text() != refs:
         place(outbox, f"code-{today:%Y%m%d}.tar.gz.gpg", encrypt(tarred(repos), passphrase))
         place(outbox, ".code-packed", refs.encode())
+    if any(folder.is_dir() for folder in telly):
+        place(outbox, f"telly-{today:%Y%m%d}.tar.gz.gpg",
+              encrypt(tarred_folders(telly, TELLY_SKIPPED), passphrase))
 
 
 class Drive:
@@ -164,7 +182,7 @@ def send(outbox: Path, drive: Drive, now: dt.datetime) -> list[str]:
 
 def main() -> None:
     if sys.argv[1:] == ["pack"]:
-        pack(BACKUPS, REPOS, OUTBOX, passphrase_file(), dt.date.today())
+        pack(BACKUPS, REPOS, OUTBOX, passphrase_file(), dt.date.today(), TELLY)
     elif sys.argv[1:] == ["send"]:
         print("sent", *send(OUTBOX, Drive(), dt.datetime.now()) or ["nothing"])
     else:

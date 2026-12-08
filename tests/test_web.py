@@ -1,7 +1,6 @@
 import datetime as dt
 import http.client
 import json
-import re
 import ssl
 import threading
 import time
@@ -18,7 +17,7 @@ def cid(number):
 
 
 def started(client):
-    client.post("/start", {"minutes": "45"})
+    client.api("/api/start", {"minutes": 45})
     return json.loads(client.get("/api/session")[1])
 
 
@@ -38,9 +37,9 @@ def log_everything(client, session, rir=2):
 # Sign-in ---------------------------------------------------------------------
 
 
-def test_every_page_asks_for_sign_in(client):
-    for path in ("/", "/week", "/history", "/me", "/gym", "/export.json", "/session"):
-        assert "Sign in" in client.get(path)[1]
+def test_the_web_is_retired_and_the_api_asks_for_sign_in(client):
+    for path in ("/", "/week", "/history", "/me", "/export.json"):
+        assert "the iPhone app now" in client.get(path)[1]
     assert client.get("/api/session")[0].status == 401
 
 
@@ -55,31 +54,21 @@ def test_only_listed_people_sign_in(client):
 
 
 def test_the_accounts_own_name_signs_the_person_in(client, store):
-    assert client.sign_in("bo-web")[0].status == 303
+    assert client.sign_in("bo-web")[0].status == 200
     assert store.rows("SELECT person FROM login")[0]["person"] == "bo"
 
 
-def test_the_cookie_is_safe_and_only_its_hash_is_stored(client, store):
-    cookie = client.sign_in()[0].headers["Set-Cookie"]
-    assert cookie.startswith("__Host-reps=")
-    for flag in ("HttpOnly", "Secure", "SameSite=Lax", "Path=/"):
-        assert flag in cookie
+def test_only_the_tokens_hash_is_stored(client, store):
+    client.sign_in()
     assert store.rows("SELECT token FROM login")[0]["token"] != client.cookies["__Host-reps"]
-
-
-def test_signing_out_ends_it(client):
-    client.set_up()
-    token = client.cookies["__Host-reps"]
-    client.post("/logout")
-    client.cookies["__Host-reps"] = token
-    assert "Sign in" in client.get("/")[1]
 
 
 def test_other_hosts_and_sites_are_refused(client):
     assert client.get("/", Host="homehub:8090")[0].status == 421
     client.set_up()
-    assert client.post("/start", {}, Origin="https://evil.example")[0].status == 403
-    assert client.post("/start", {}, Origin="null")[0].status == 403
+    for origin in ("https://evil.example", "null"):
+        response, _ = client.send("POST", "/api/start", "{}", {"Origin": origin})
+        assert response.status == 403
 
 
 def test_pages_carry_the_content_policy(client):
@@ -91,56 +80,7 @@ def test_pages_carry_the_content_policy(client):
 # Setup -----------------------------------------------------------------------
 
 
-def test_a_new_person_is_walked_through_setup(client):
-    client.sign_in()
-    assert client.get("/")[0].headers["Location"] == "/setup/goals"
-    client.set_up()
-    assert "Core 1 of 3" in client.get("/")[1]
-
-
-@pytest.mark.parametrize(
-    ("step", "fields"),
-    [("goals", {}), ("goals", {"goals": ["strength", "fitness", "muscle"]}),
-     ("days", {"days": ["0", "1"]}), ("body", {"body_kg": "900"}), ("body", {"body_kg": "x"})],
-)
-def test_setup_refuses_what_makes_no_sense(client, step, fields):
-    client.set_up()
-    assert client.post(f"/setup/{step}", fields)[0].status == 400
-
-
-def test_setup_is_each_persons_own(client, other):
-    client.set_up("al", equipment=("dumbbells",))
-    other.set_up("bo", equipment=("tower", "bike"))
-    assert "1 of 7 items" in client.get("/me")[1]
-    assert "2 of 7 items" in other.get("/me")[1]
-
-
-def test_changing_equipment_changes_the_plan(client):
-    client.set_up(equipment=("dumbbells",))
-    assert "Floor press" in client.get("/")[1]
-    client.post("/setup/equipment", {"equipment": ["tower"]})
-    page = client.get("/")[1]
-    assert "Floor press" not in page and "Push-up on the tower" in page
-
-
-def test_minutes_stay_inside_what_is_allowed(client):
-    client.set_up()
-    assert "<b>60</b> min" in client.get("/?minutes=500")[1]
-    assert "<b>30</b> min" in client.get("/?minutes=1")[1]
-    assert "<b>45</b> min" in client.get("/?minutes=soon")[1]
-
-
 # Sessions --------------------------------------------------------------------
-
-
-def test_a_session_from_start_to_history(client):
-    client.set_up()
-    session = started(client)
-    assert log_everything(client, session)[0] == 200
-    assert "Core 2 of 3" in client.get("/")[1]
-    assert "Core 1 of 3" in client.get("/history")[1]
-    assert "2 left" in client.get(f"/history/{session['id']}")[1]
-    assert "Done" in client.get("/week")[1]
 
 
 def test_the_same_events_sent_twice_count_once(client, store):
@@ -174,18 +114,18 @@ def test_undo_takes_a_set_back(client, store):
     assert store.logged(session["id"]) == []
 
 
-def test_what_hurts_leaves_the_plan_until_cleared(client):
+@pytest.mark.parametrize(("done", "undone", "field", "value", "after"),
+                         [("skip", "unskip", "skipped", 1, 0), ("rir", "unrir", "rir", 3, None)])
+def test_a_skip_or_an_effort_taken_back_is_gone(client, store, done, undone, field, value, after):
     client.set_up()
     session = started(client)
     key = session["items"][0]["key"]
-    events = [{"cid": cid(1), "type": "hurt", "item": key}]
-    client.api("/api/events", {"session": session["id"], "events": events})
-    client.api("/api/discard", {"session": session["id"]})
-    assert key not in [item["key"] for item in started(client)["items"]]
-    assert "hurts" in client.get("/setup/hurts")[1]
-    client.post("/setup/hurts", {})
-    client.api("/api/discard", {"session": session["id"] + 1})
-    assert key in [item["key"] for item in started(client)["items"]]
+    given = {"cid": cid(1), "type": done, "item": key, "value": value}
+    taken = {"cid": cid(2), "type": undone, "item": key}
+    client.api("/api/events", {"session": session["id"], "events": [given]})
+    assert store.states(session["id"])[key][field] == value
+    client.api("/api/events", {"session": session["id"], "events": [taken]})
+    assert store.states(session["id"])[key][field] == after
 
 
 def test_swap_changes_one_exercise(client):
@@ -217,28 +157,6 @@ def test_a_load_the_dumbbells_cannot_make_is_refused(client):
     event = {"cid": cid(1), "type": "set", "item": session["items"][0]["key"], "n": 0,
              "load": 27, "amount": 8}
     assert client.api("/api/events", {"session": session["id"], "events": [event]})[0] == 400
-
-
-def test_one_person_cannot_reach_the_others_sessions(client, other):
-    client.set_up("al")
-    session = started(client)
-    log_everything(client, session)
-    other.set_up("bo")
-    number = session["id"]
-    assert other.get(f"/history/{number}")[0].status == 404
-    assert other.post(f"/history/{number}/delete")[0].status == 404
-    assert other.api("/api/events", {"session": number, "events": []})[0] == 404
-    assert other.api("/api/swap", {"session": number, "item": "x"})[0] == 404
-    assert "Core 1 of 3" not in other.get("/history")[1]
-    assert "floor-press" not in other.get("/export.json")[1]
-    assert client.get(f"/history/{number}")[0].status == 200
-
-
-def test_export_holds_no_tokens(client):
-    client.set_up()
-    log_everything(client, started(client))
-    text = client.get("/export.json")[1]
-    assert "sets" in text and client.cookies["__Host-reps"] not in text and "token" not in text
 
 
 def test_a_session_left_open_is_closed(client, store):
@@ -285,26 +203,3 @@ def test_plain_http_on_the_https_port_is_sent_to_https(tmp_path):
     server.server_close()
 
 
-@pytest.mark.parametrize(("theme", "colours"), [
-    ("system", {"#ffffff", "#141e1c"}), ("light", {"#ffffff"}), ("dark", {"#141e1c"}),
-    ("midnight", {"#121a2e"}), ("paper", {"#fbf8f1"}),
-])
-def test_the_browsers_bars_match_the_theme(client, theme, colours):
-    client.set_up()
-    client.post("/theme", {"theme": theme})
-    page = client.get("/")[1]
-    assert set(re.findall(r'"theme-color" content="(#\w+)"', page)) == colours
-    scheme = {"system": "light dark", "light": "light", "paper": "light"}.get(theme, "dark")
-    assert f'name="color-scheme" content="{scheme}"' in page
-    assert ('data-theme="' in page) == (theme != "system")
-
-
-def test_themes_are_chosen_on_a_screen_of_their_own(client):
-    client.set_up()
-    assert "Theme" in client.get("/me")[1] and 'href="/theme"' in client.get("/me")[1]
-    client.post("/theme", {"theme": "forest"})
-    page = client.get("/theme")[1]
-    assert re.search(r'value="forest">.*?Chosen', page, re.S)
-    assert 'data-theme="forest"' in page and "Midnight" in page and "Ocean" in page
-    client.post("/theme", {"theme": "nonsense"})
-    assert "data-theme" not in client.get("/theme")[1]  # back to the device's own
