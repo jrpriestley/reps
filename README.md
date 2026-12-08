@@ -8,6 +8,12 @@ the plan from what you actually did.
 |---|---|---|
 | ![Today's session](docs/today.png) | ![Logging a set](docs/session.png) | ![Progress](docs/progress.png) |
 
+The iPhone app:
+
+| Today | During a set | A timed finisher | Progress |
+|---|---|---|---|
+| ![Today's session in the app](docs/app-today.png) | ![Asking how many more reps were left after a set](docs/app-set.png) | ![A hard interval of a treadmill finisher](docs/app-timed.png) | ![Progress charts in the app](docs/app-progress.png) |
+
 The pictures use made-up data.
 
 ## What it does
